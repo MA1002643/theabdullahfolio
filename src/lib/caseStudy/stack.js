@@ -29,22 +29,21 @@ export const LANGUAGE_ICONS = Object.freeze({
   Dockerfile: 'docker',
 });
 
-const slugOf = (name) =>
-  String(name)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'language';
-
 /**
  * Short-form items from the repository's language names, most used first
  * (the order `languagesFor` returns). Names are proper nouns and stay as
  * GitHub spells them.
  *
+ * The id is the name itself, never a slug: GitHub's language map keys are
+ * unique, while lowercasing and collapsing non-alphanumerics is not
+ * injective ("C#" and "C++" both reduce to "c"), and the id is a React key
+ * in Stack.jsx, where a duplicate mis-reconciles tiles.
+ *
  * @param {string[]} languages
  */
 export function languageStackItems(languages = []) {
   return languages.map((name) => ({
-    id: slugOf(name),
+    id: name,
     group: 'languages',
     label: name,
     icon: LANGUAGE_ICONS[name] ?? null,

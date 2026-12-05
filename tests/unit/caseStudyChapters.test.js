@@ -117,7 +117,9 @@ describe('the Built with chapter', () => {
 
   it('turns repository languages into tiles, most used first', () => {
     const items = languageStackItems(['JavaScript', 'CSS', 'Shell', 'Objective-C++']);
-    expect(items.map((i) => i.id)).toEqual(['javascript', 'css', 'shell', 'objective-c']);
+    // The id is the GitHub name itself, never a slug: see the defects table
+    // (a slug maps "C#" and "C++" to one id, and the id is a React key).
+    expect(items.map((i) => i.id)).toEqual(['JavaScript', 'CSS', 'Shell', 'Objective-C++']);
     expect(items.every((i) => i.group === 'languages')).toBe(true);
     expect(items[0].icon).toBe('javascript');
     // An unmapped language still renders — as a monogram tile, not a hole.
@@ -125,6 +127,14 @@ describe('the Built with chapter', () => {
     for (const name of Object.keys(LANGUAGE_ICONS)) {
       expect(STACK_ICONS[LANGUAGE_ICONS[name]], name).toBeTruthy();
     }
+  });
+
+  it('keeps ids distinct for languages that differ only in symbols', () => {
+    // GitHub names these three differently; a lowercase slug mapped them all
+    // to "c", so a repository holding two of them rendered duplicate
+    // key={item.id} tiles in Stack.jsx (defects table).
+    const ids = languageStackItems(['C', 'C#', 'C++']).map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('reads every version from the lockfile, never from a typed number', () => {

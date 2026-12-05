@@ -1997,6 +1997,21 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 
 ### Fixed
 
+#### Case study: duplicate tile keys when repository languages slug alike · 2026-12-05
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31) (the "Built with" chapter's short form). |
+| **Cause** | `languageStackItems` (`src/lib/caseStudy/stack.js`) derived each tile's id by lowercasing the GitHub language name and collapsing non-alphanumerics, and that slug is not injective over valid GitHub language names: `C#` and `C++` both become `c`, and `Objective-C++` becomes `objective-c`. A short-form project whose repository holds two such languages rendered two tiles with one `key={item.id}` in `Stack.jsx`, so React could reconcile the wrong tile. |
+| **Fix** | The id is the language name exactly as GitHub spells it — the language map's keys are unique, so the id is collision-free by construction. The slug helper is removed: the id was only ever a React key (versions resolve from `pkg`/`derive`, icons from the raw name, and the Data catalogue mirrors authored full-form items only, so nothing else read the slug). |
+| **Tests** | Test-plan check: `tests/unit/caseStudyChapters.test.js` — the language-tile case now expects the names as ids, and a new case pins that `C`, `C#` and `C++` get three distinct ids (it fails under any lossy slug). Defects-table row added in `docs/testing.md`. |
+| **Lazy-loading check** | Nothing to defer. |
+| **LazyMotion check** | No animation added. |
+| **Privacy check** | Nothing to change. |
+| **Palette check** | Nothing to add: tile ids never reach the palette. |
+| **i18n check** | No visitor-facing text: ids never render, and the visible label was already the GitHub spelling. `docs/testing.md` changed, so `npm run notes:translate` is due with the commit. |
+| **Files** | `src/lib/caseStudy/stack.js`, `tests/unit/caseStudyChapters.test.js`, `docs/testing.md`, `CHANGELOG.md` |
+
 #### Ask: no shared limit store, no answers, outside dev and tests · 2026-11-13
 
 | | |
