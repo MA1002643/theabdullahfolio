@@ -250,8 +250,12 @@ describe('⌘K commands', () => {
 
   it('jumps to every chapter, in page order', () => {
     const jump = vi.fn();
-    const actions = buildProjectActions({ chapters: CHAPTERS, links: {}, copy, jump });
-    expect(actions.map((a) => a.id)).toEqual(['project-chapter-overview', 'project-chapter-statement', 'project-chapter-stack']);
+    const actions = buildProjectActions({ projectId: 7, chapters: CHAPTERS, links: {}, copy, jump });
+    expect(actions.map((a) => a.id)).toEqual([
+      'project-7-chapter-overview',
+      'project-7-chapter-statement',
+      'project-7-chapter-stack',
+    ]);
     actions[1].perform();
     expect(jump).toHaveBeenCalledWith('chapter-statement');
   });
@@ -259,18 +263,27 @@ describe('⌘K commands', () => {
   it('opens the demo and a public source, but never duplicates the sitewide View source', () => {
     const openExternal = vi.fn();
     const own = buildProjectActions({
+      projectId: 7,
       chapters: [],
       links: { demo: 'https://culina.example/app', source: 'https://github.com/o/culina' },
       copy,
       openExternal,
     });
-    expect(own.map((a) => a.id)).toEqual(['project-open-demo', 'project-open-source']);
+    expect(own.map((a) => a.id)).toEqual(['project-7-open-demo', 'project-7-open-source']);
     expect(own[0].hint).toBe('culina.example');
     own[1].perform();
     expect(openExternal).toHaveBeenCalledWith('https://github.com/o/culina');
 
-    const flagship = buildProjectActions({ chapters: [], links: { source: projectGithubUrl }, copy });
+    const flagship = buildProjectActions({ projectId: 7, chapters: [], links: { source: projectGithubUrl }, copy });
     expect(flagship.map((a) => a.id)).toEqual([]);
+  });
+
+  it('gives two projects disjoint ids, so Recent never replays one project’s command on another', () => {
+    const links = { demo: 'https://culina.example/app', source: 'https://github.com/o/culina' };
+    const one = buildProjectActions({ projectId: 1, chapters: CHAPTERS, links, copy });
+    const two = buildProjectActions({ projectId: 2, chapters: CHAPTERS, links, copy });
+    const oneIds = new Set(one.map((a) => a.id));
+    expect(two.some((a) => oneIds.has(a.id))).toBe(false);
   });
 
   it('registers while mounted, with ids no sitewide command uses', async () => {

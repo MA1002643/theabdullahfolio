@@ -9,22 +9,25 @@ import { jumpToChapter } from './ChapterIndex';
 // config component that renders nothing and contributes to the one palette
 // the root layout mounts, only while this page is mounted.
 //
-//   project-chapter-<type>  jump to each chapter, in page order
-//   project-open-demo       the live site, when there is one
-//   project-open-source     the repository, when it is public
+//   project-<id>-chapter-<type>  jump to each chapter, in page order
+//   project-<id>-open-demo       the live site, when there is one
+//   project-<id>-open-source     the repository, when it is public
 //
 // Every label arrives from the server already translated, so this costs the
-// route no client messages. Ids are prefixed `project-chapter-` / `project-open-`
-// so they can never meet the sitewide `project-<id>` rows.
+// route no client messages. Every id carries the projectId: Recent stores bare
+// ids and resolves them against the mounted page, so a shared `project-open-demo`
+// recorded on one case study would open another project's demo from its Recent.
+// The `-chapter-` / `-open-` infix also keeps them clear of the sitewide
+// `project-<id>` rows.
 //
 // No source command for the site's OWN repository: the sitewide "View source"
 // already opens exactly that URL, and two commands for one destination is the
 // duplicate the house rules forbid (the /journey `open-cv` defect).
 
 /** Pure builder, exported for the unit suite. */
-export function buildProjectActions({ chapters, links, copy, openExternal = defaultOpen, jump = jumpToChapter }) {
+export function buildProjectActions({ projectId, chapters, links, copy, openExternal = defaultOpen, jump = jumpToChapter }) {
   const jumps = chapters.map((c) => ({
-    id: `project-chapter-${c.type}`,
+    id: `project-${projectId}-chapter-${c.type}`,
     label: copy.jump(c.title),
     section: copy.section,
     keywords: `chapter section jump ${c.type} ${c.title}`,
@@ -33,7 +36,7 @@ export function buildProjectActions({ chapters, links, copy, openExternal = defa
   const external = [
     links.demo
       ? {
-          id: 'project-open-demo',
+          id: `project-${projectId}-open-demo`,
           label: copy.demo,
           hint: hostOf(links.demo),
           section: copy.section,
@@ -43,7 +46,7 @@ export function buildProjectActions({ chapters, links, copy, openExternal = defa
       : null,
     links.source && links.source !== projectGithubUrl
       ? {
-          id: 'project-open-source',
+          id: `project-${projectId}-open-source`,
           label: copy.source,
           hint: 'github.com',
           section: copy.section,
@@ -75,11 +78,12 @@ export default function ProjectPalette({ projectId, chapters, links, section, de
   const actions = useMemo(() => {
     const labels = new Map(chapters.map((c) => [c.title, c.jumpLabel]));
     return buildProjectActions({
+      projectId,
       chapters,
       links,
       copy: { section, demo: demoLabel, source: sourceLabel, jump: (title) => labels.get(title) ?? title },
     });
-  }, [chapters, links, section, demoLabel, sourceLabel]);
+  }, [projectId, chapters, links, section, demoLabel, sourceLabel]);
   usePaletteActions(`project-${projectId}`, actions);
   return null;
 }
