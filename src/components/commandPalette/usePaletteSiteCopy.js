@@ -33,7 +33,7 @@ export function loadPaletteSiteCopy(locale) {
   return pending.get(locale);
 }
 
-export function usePaletteSiteCopy(locale, eager = false) {
+export function usePaletteSiteCopy(locale, eager = false, load = loadPaletteSiteCopy) {
   const [copy, setCopy] = useState(null);
   const [wanted, setWanted] = useState(eager);
 
@@ -43,12 +43,18 @@ export function usePaletteSiteCopy(locale, eager = false) {
     return whenIdle(() => setWanted(true), 4000);
   }, [eager, wanted]);
 
+  // `eager` is a dependency on purpose: a failed chunk fetch resolves null and
+  // is evicted from the memo map, so re-running here retries it. Without that,
+  // one bad fetch left the palette without its sitewide commands for the whole
+  // visit (the deferred-dialogs lesson; burn-in caught the fit-check row absent
+  // through a full 60 s open, 2026-11-24). Once the copy is loaded the guard
+  // short-circuits, so an open never re-fetches what it already has.
   useEffect(() => {
-    if (!wanted) return undefined;
+    if (!wanted || copy?.locale === locale) return undefined;
     let cancelled = false;
-    loadPaletteSiteCopy(locale)
+    load(locale)
       .then((messages) =>
-        messages || locale === DEFAULT_LOCALE ? messages : loadPaletteSiteCopy(DEFAULT_LOCALE),
+        messages || locale === DEFAULT_LOCALE ? messages : load(DEFAULT_LOCALE),
       )
       .then((messages) => {
         if (!cancelled && messages) setCopy({ locale, messages });
@@ -56,7 +62,7 @@ export function usePaletteSiteCopy(locale, eager = false) {
     return () => {
       cancelled = true;
     };
-  }, [locale, wanted]);
+  }, [locale, wanted, eager, copy, load]);
 
   const messages = copy?.locale === locale ? copy.messages : null;
   return useMemo(
