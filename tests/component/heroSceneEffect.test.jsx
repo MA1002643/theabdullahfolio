@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -69,6 +71,24 @@ describe('hero cinemagraph gates (HeroMedia)', () => {
     stubContext();
     const { container } = render(<HeroMedia {...MEDIA} effect={null} />);
     await waitFor(() => expect(container.querySelector('canvas')).toBeNull());
+  });
+});
+
+describe('hero cinemagraph shaders', () => {
+  it('never calls smoothstep with descending edges', () => {
+    // GLSL leaves smoothstep UNDEFINED when edge0 >= edge1 (GLSL ES 3.0 §8.3),
+    // and the mask edges genuinely differed across drivers — a result no
+    // headless run can see. The descending form is always rewritable as an
+    // inverted ascending call (Hermite: H(1-t) = 1-H(t)), so the whole shape is
+    // banned at the source: no smoothstep whose second edge is its first minus
+    // something (`smoothstep(x, x - f, …)`).
+    const source = readFileSync(
+      path.join(process.cwd(), 'src/components/case-study/HeroSceneEffect.jsx'),
+      'utf8',
+    );
+    // Vacuity guard: the shaders are still there to inspect.
+    expect(source).toContain('smoothstep(');
+    expect(source).not.toMatch(/smoothstep\(\s*([^,()]+?)\s*,\s*\1\s*-/);
   });
 });
 

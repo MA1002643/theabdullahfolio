@@ -80,7 +80,9 @@ float fbm(vec2 p) {
 }
 float box(vec2 uv, vec4 b, vec2 feather) {
   vec2 lo = smoothstep(b.xy, b.xy + feather, uv);
-  vec2 hi = smoothstep(b.zw, b.zw - feather, uv);
+  // Ascending edges only: smoothstep is undefined when edge0 >= edge1 (GLSL ES
+  // 3.0 §8.3), and the descending form behaved differently across drivers.
+  vec2 hi = 1.0 - smoothstep(b.zw - feather, b.zw, uv);
   return lo.x * lo.y * hi.x * hi.y;
 }
 

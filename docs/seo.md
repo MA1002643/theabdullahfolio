@@ -931,6 +931,18 @@ the project route's list is pinned against its imports on disk (the `project
 detail sources` cases in `sitemapDrift.test.js`); for a new route, read the
 `page.js` import block.
 
+A third shape (found 2026-12-05): **an input the route READS rather than
+imports is invisible to a list reasoned from imports.** The case-study stack
+chapter prints versions resolved from `package.json` and `package-lock.json`
+through a read helper, and its outcomes figures import the two generated
+test-count files — so a dependency bump or a regenerated count changed all
+eleven prerendered documents while `<lastmod>` held still. All four are in
+`PROJECT_SOURCES` now. The two the import walk genuinely reaches (the test
+counts are static imports) are covered by the existing stray check; the two
+manifests, which no walk can see, are pinned against the reader's own source
+instead (`case-study version sources` in `sitemapDrift.test.js`) — the same
+mechanism `/uses` already used for the same files.
+
 **An entry with routes beneath it names FILES, and must name its two card
 handlers among them.** `opengraph-image.js` and `twitter-image.js` are siblings
 of a `page.js` that nothing imports — Next composes the pair by convention — so

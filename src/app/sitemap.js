@@ -103,6 +103,22 @@ export const PROJECT_SOURCES = [
   // leave a refreshed language list insisting the documents were unchanged.
   'src/lib/seo/projectLanguages.js',
   'src/data/project-languages.json',
+  // Inputs the case-study readers open from OUTSIDE any directory above, in
+  // the same reader-and-read pairing as projectLanguages.js: the reader is
+  // watched through `src/lib/caseStudy`, but watching only the reader leaves
+  // what it reads moving under it. `versions.js` resolves every "Built with"
+  // version from the lockfile (the manifest's range as fallback, `engines.node`
+  // for the runtime), and `figures.js` imports both generated test-count files
+  // for the outcomes figures — so a dependency bump or a regenerated count
+  // changes what the prerendered page prints, and each file has to move the
+  // eleven dates. The /uses entry in site.js watches the same four for the
+  // same reason. The two manifests are read through `readJson`, which no
+  // import walk sees; `case-study version sources` in sitemapDrift.test.js
+  // pins them against the reader's own source.
+  'package.json',
+  'package-lock.json',
+  'tests/vitest-cases.json',
+  'tests/browser-cases.json',
   // The detail route's own card handlers. Listed as files for the same reason
   // the entry above names `page.js` rather than the directory — `[id]/` also
   // holds `loading.js`, which renders nothing a crawler reads — and they are

@@ -857,6 +857,13 @@ describe('project detail sources', () => {
     'src/app/[locale]/(sub pages)/projects/[id]/opengraph-image.js',
     'src/app/[locale]/(sub pages)/projects/[id]/twitter-image.js',
   ];
+  // Read through a helper — `readJson(root, 'package.json')` in
+  // src/lib/caseStudy/versions.js — so neither the import walk nor
+  // `onDiskReadPathsIn`, which deliberately does not follow read helpers,
+  // can reach them. Exempted from the stray check below and pinned instead
+  // by the `case-study version sources` suite, which derives both from the
+  // reader's own source so the exemption cannot outlive the read.
+  const HELPER_READ_INPUTS = ['package.json', 'package-lock.json'];
 
   // Component directories the detail route imports from that are deliberately
   // NOT watched. Same contract as `EXCLUDED` above: every entry needs a written
@@ -957,6 +964,7 @@ describe('project detail sources', () => {
         source !== DETAIL_PAGE &&
         source !== SUB_PAGE_LAYOUT &&
         !DETAIL_CARDS.includes(source) &&
+        !HELPER_READ_INPUTS.includes(source) &&
         !published.some((module) => covers(source, module)),
     );
 
@@ -980,6 +988,40 @@ describe('project detail sources', () => {
     expect(() =>
       statSync(path.join(process.cwd(), DETAIL_PAGE)),
     ).not.toThrow();
+  });
+});
+
+// ── Inputs the case-study version reader opens through a helper ─────────────
+// `resolveStackVersion()` prints the installed version of every "Built with"
+// stack item on each project page, and it opens both manifests as
+// `readJson(root, '<file>')` — a wrapped read no dependency walk can see, the
+// same blind spot the `uses build facts` suite exists for. Same philosophy:
+// derive the expectation from the reader's own source rather than from the
+// exempt list the stray check keeps.
+describe('case-study version sources', () => {
+  const READER = 'src/lib/caseStudy/versions.js';
+
+  it('watches every manifest resolveStackVersion reads', async () => {
+    const { PROJECT_SOURCES } = await import('@/app/sitemap');
+    const source = readFileSync(path.join(process.cwd(), READER), 'utf8');
+    const reads = [
+      ...source.matchAll(/readJson\(\s*root\s*,\s*['"]([^'"]+)['"]\s*\)/g),
+    ].map((match) => match[1]);
+
+    // Guard on the guard: scraping call sites passes vacuously if the reader's
+    // shape changes and the regex matches nothing.
+    expect(reads).toContain('package.json');
+    expect(reads).toContain('package-lock.json');
+
+    for (const file of new Set(reads)) {
+      expect(
+        PROJECT_SOURCES,
+        `versions.js reads ${file} and prints what it finds on every project ` +
+          `page, but PROJECT_SOURCES in src/app/sitemap.js does not watch it — ` +
+          `so a change there rewrites the prerendered stack versions with no ` +
+          `<lastmod> move.`,
+      ).toContain(file);
+    }
   });
 });
 

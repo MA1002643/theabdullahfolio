@@ -101,6 +101,17 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 | **Test-plan check** | **Component**: `heroSceneEffect.test.jsx` — reduced motion, no-WebGL and no-config each leave only the still; a mounted effect that cannot start a context withdraws to nothing; the canvas never claims `is-live` before a frame. **Fitness**: `HeroSceneEffect.jsx` in `DEFERRED` + `ENTRIES`. `npm run test:count` regenerated both count files (2235 Vitest cases). Run: the new suite plus `caseStudy`, `deferredChunks`, `lazyMotion`, `caseStudyChapters`, `imageLoadingPolicy`, `privacyInventory` — 77/77. Browser-verified at 1440×900 (voices, borders, list, motion) and 390×844 (list carries the chapter); the visual gallery re-renders on push for deliberate baseline review. |
 | **Docs** | `docs/seo.md` §22 gains a dated revision (the unified voices, the list's withdrawal with the a11y reasoning, the cinemagraph with the rejected alternatives and the StrictMode cost). |
 
+#### Review follow-ups: project `<lastmod>` inputs, and the hero mask shader
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31), 2026-12-05: two findings. |
+| **Files** | **changed** `src/app/sitemap.js` (`PROJECT_SOURCES` + four read inputs), `src/components/case-study/HeroSceneEffect.jsx` (the `box()` mask), `tests/unit/sitemapDrift.test.js` (`HELPER_READ_INPUTS` exemption + the `case-study version sources` suite), `tests/component/heroSceneEffect.test.jsx` (the descending-smoothstep ban), `docs/seo.md` (a dated note in the sources passage), `docs/testing.md` (two defects rows). |
+| **`<lastmod>` inputs** | `PROJECT_SOURCES` watched the case-study readers but not what they read: `versions.js` resolves every "Built with" version from `package.json`/`package-lock.json` (a helper read no import walk sees), and `figures.js` imports both generated test-count files. A dependency bump or a regenerated count changed all eleven prerendered documents while their dates held still. All four are watched now; the manifests are exempted from the stray check and pinned instead against the reader's own `readJson` call sites, the same derive-from-the-reader mechanism the `/uses` build-facts suite uses for the same files. |
+| **Shader** | The hero cinemagraph's `box()` called `smoothstep` with descending edges, which GLSL leaves undefined when `edge0 >= edge1`, so the water/mist masks could differ across WebGL drivers. Rewritten as the inverted ascending call (identical by Hermite symmetry on conforming drivers); the component suite now bans any `smoothstep(x, x - f, …)` in the module, and the case fails against the old shader. |
+| **i18n / privacy / lazy-loading / palette / LazyMotion checks** | Nothing to change: no visitor-facing text, no data collected, no new assets or modules, no new landmark or action, no animation change. |
+| **Test-plan check** | The `case-study version sources` suite and the shader-shape case above; `sitemapDrift` 34/34, `heroSceneEffect` 6/6; two defects rows in `docs/testing.md`. |
+
 #### The Live demo pill takes the trigger's hover (owner request)
 
 | | |
