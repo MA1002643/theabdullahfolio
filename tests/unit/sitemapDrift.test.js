@@ -865,6 +865,24 @@ describe('project detail sources', () => {
   // reader's own source so the exemption cannot outlive the read.
   const HELPER_READ_INPUTS = ['package.json', 'package-lock.json'];
 
+  // Public assets the walk reaches that are deliberately NOT watched for the
+  // project pages. Same contract as UNWATCHED_COMPONENTS: every entry carries
+  // a written reason, because an unexplained omission is indistinguishable
+  // from the oversight the asset case below exists to catch. Both arrive
+  // through the site-wide chrome (the root layout's footer), not through
+  // anything these eleven documents say about themselves, so watching them
+  // here would re-stamp every project URL for a change that reaches every
+  // route equally — the over-stamp this suite fights. If either is ever worth
+  // dating, it belongs in SHARED_ROUTE_SOURCES, where a change moves all
+  // twenty-plus URLs honestly rather than electing eleven.
+  const UNWATCHED_ASSETS = {
+    // The footer's ambient guitar track: playback, not crawl surface.
+    'public/audio/guitar-tabla-fusion.mp3': 'site-wide chrome (sound toggle)',
+    // The CV behind the footer and ⌘K download links: a linked file, not part
+    // of any page's rendered document.
+    'public/Muhammad_Abdullah_CV.pdf': 'site-wide chrome (download link)',
+  };
+
   // Component directories the detail route imports from that are deliberately
   // NOT watched. Same contract as `EXCLUDED` above: every entry needs a written
   // reason, because an unexplained omission is indistinguishable from the
@@ -977,6 +995,36 @@ describe('project detail sources', () => {
         `${strays.join('\n  ')}\n\n` +
         `(src/components/projects is the /projects LISTING — see ` +
         `src/lib/seo/site.js, where it belongs to that route's own sources.)`,
+    ).toEqual([]);
+  });
+
+  it('watches every public asset the detail route loads by URL', async () => {
+    const { PROJECT_SOURCES } = await import('@/app/sitemap');
+    const published = [
+      ...publishedFrom([DETAIL_PAGE, ...DETAIL_CARDS, ROOT_LAYOUT, SUB_PAGE_LAYOUT]),
+    ];
+    const assets = [
+      ...new Set(published.flatMap((module) => publicAssetPathsIn(module))),
+    ];
+
+    // Guard on the guard: the case-study records alone name fourteen files
+    // under public/projects/, so a scrape that finds fewer than ten has lost
+    // its edges, not the repository its media.
+    expect(assets.length).toBeGreaterThanOrEqual(10);
+
+    const unwatched = assets.filter(
+      (asset) =>
+        !PROJECT_SOURCES.some((source) => covers(source, asset)) &&
+        !(asset in UNWATCHED_ASSETS),
+    );
+
+    expect(
+      unwatched,
+      `The project detail route loads these public/ files by URL — the hero, ` +
+        `walkthrough and gallery media — but PROJECT_SOURCES in ` +
+        `src/app/sitemap.js does not watch them, so a commit that only ` +
+        `replaces an image or video changes the rendered page while every ` +
+        `/projects/<id> <lastmod> holds still:\n  ${unwatched.join('\n  ')}`,
     ).toEqual([]);
   });
 

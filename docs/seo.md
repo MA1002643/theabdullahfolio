@@ -943,6 +943,20 @@ manifests, which no walk can see, are pinned against the reader's own source
 instead (`case-study version sources` in `sitemapDrift.test.js`) — the same
 mechanism `/uses` already used for the same files.
 
+The same day found the URL-loaded variant of that shape: the case-study media
+under `public/projects/` — the hero still and loop, the walkthrough and
+gallery screens — are fetched by the browser, so neither an import nor a read
+edge exists, and a commit that only replaced an image or video changed the
+rendered page with no date move. `PROJECT_SOURCES` watches the directory now
+(everything under it is detail-page media, and a new project's media lands
+beside it), and the drift suite gained the missing direction: every `public/`
+file the detail route loads by URL must be watched, or carry a written reason
+in its `UNWATCHED_ASSETS` map. Two carry one — the footer's ambient audio and
+the CV PDF arrive through the site-wide chrome on every route, so dating
+eleven project URLs by them would be an over-stamp; if either is ever worth
+dating, it belongs in `SHARED_ROUTE_SOURCES`, which moves every route
+honestly rather than electing eleven.
+
 **An entry with routes beneath it names FILES, and must name its two card
 handlers among them.** `opengraph-image.js` and `twitter-image.js` are siblings
 of a `page.js` that nothing imports — Next composes the pair by convention — so

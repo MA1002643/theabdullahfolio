@@ -119,6 +119,18 @@ export const PROJECT_SOURCES = [
   'package-lock.json',
   'tests/vitest-cases.json',
   'tests/browser-cases.json',
+  // The case-study media: the hero still and loop, the walkthrough stills and
+  // the gallery screens, all loaded by URL from the records in data.js
+  // (`/projects/<project>/…`). The browser fetches them, so no import or read
+  // edge exists — but replacing one changes what the prerendered page shows as
+  // surely as editing the record that names it, and until 2026-12-05 an
+  // asset-only commit moved no date. The DIRECTORY, not the current file list:
+  // every file under it is detail-page media (nothing else references
+  // `public/projects`), and a new project's media lands beside it. Pinned in
+  // both directions by `tests/unit/sitemapDrift.test.js`: the stray check
+  // resolves these URLs from the records (`publicAssetPathsIn`), and the
+  // `public asset` case fails when a loaded asset is unwatched.
+  'public/projects',
   // The detail route's own card handlers. Listed as files for the same reason
   // the entry above names `page.js` rather than the directory — `[id]/` also
   // holds `loading.js`, which renders nothing a crawler reads — and they are
