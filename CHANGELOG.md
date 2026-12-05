@@ -1997,6 +1997,37 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 
 ### Fixed
 
+#### Case study: the scroll spies carved no reading band on wide viewports · 2026-12-05
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31) (the chapter index and the pinned walkthrough). |
+| **Cause** | Both spies carved their band with vertical percentage rootMargins (`-35% 0px -60% 0px` in `ChapterIndex.jsx`, `-50% 0px -49.9% 0px` in `Walkthrough.jsx`). rootMargin percentages resolve like CSS margins — against the root's WIDTH on every side — so on any viewport wider than tall the vertical margins overshoot the height: at 1440×900 a -50% margin is -720px of a 900px viewport, the band has negative height, nothing ever intersects, the walkthrough stays on step 1 and the index on chapter 1 for the whole scroll. |
+| **Fix** | **new** `src/components/case-study/readingBand.js`: one helper both spies share. It computes the margins in pixels from the viewport HEIGHT, keeps the band at least 1px tall however the fractions round (the walkthrough's `-49.9%` zero-area workaround becomes a structural clamp and the centre band is `top: 0.5, bottom: 0.5`), and rebuilds the observer whenever a resize changes the band — a width-only resize computes the same margins and rebuilds nothing. |
+| **Tests** | Test-plan check: **new** `tests/component/readingBand.test.js` (height-derived px margins, the ≥1px clamp, rebuild on height change, no rebuild on width-only resize, cleanup); `walkthrough.test.jsx` re-pinned from percentage assertions to the pixel band plus a resize-rebuild case; `caseStudy.test.jsx` gains an intersection-driven case (px margins, the LAST crossed chapter takes `aria-current`). All fail on any percentage band. Defects-table row in `docs/testing.md`. |
+| **Lazy-loading check** | Nothing to defer. |
+| **LazyMotion check** | No animation added. |
+| **Privacy check** | Nothing to change. |
+| **Palette check** | Nothing to add. |
+| **i18n check** | No visitor-facing text. |
+| **Files** | `src/components/case-study/readingBand.js`, `src/components/case-study/ChapterIndex.jsx`, `src/components/case-study/Walkthrough.jsx`, `tests/component/readingBand.test.js`, `tests/component/walkthrough.test.jsx`, `tests/component/caseStudy.test.jsx`, `docs/testing.md` |
+
+#### Case study: the hero recording could fetch and decode off-screen · 2026-12-05
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31) (the hero live-recording loop; CLAUDE.md §5). |
+| **Cause** | `HeroSceneLoop.jsx` mounts in idle time, often with the hero already scrolled past — but the `<video>` carried `autoPlay`, the visibility gate initialised `onScreen = true`, and an eager first sync called `play()` at mount, so playback (and with it the multi-megabyte download and decode) was requested before the visibility observer had reported anything; `preload="metadata"` fetched headers regardless. |
+| **Fix** | No `autoPlay`, `preload="none"`, visibility starts false, and the eager sync is gone: the first `play()` — which under `preload="none"` is also the first byte fetched — waits for the observer's first intersecting report. A browser with no IntersectionObserver errs toward the still: the video simply never starts. Pause off-screen and in hidden tabs, the `NotAllowedError` withdrawal and the decode-failure unmount are unchanged. |
+| **Tests** | Test-plan check: `heroSceneLoop.test.jsx` now stubs a drivable IntersectionObserver (the suite's global one is inert, which previously masked the eager play): it pins `preload="none"`, the absent `autoPlay`, no `play()` before the first intersecting report, playback on it, and a **new** case for the pause when the loop scrolls back off screen. Defects-table row in `docs/testing.md`. |
+| **Lazy-loading check** | This is the lazy-loading fix itself: the recording now costs nothing — not even metadata — until it is actually seen. |
+| **LazyMotion check** | No animation added. |
+| **Privacy check** | Nothing to change. |
+| **Palette check** | Nothing to add. |
+| **i18n check** | No visitor-facing text. |
+| **Docs** | `docs/seo.md`: a dated "Tightened (2026-12-05)" note beside the hero-recording decision, which is left as written. |
+| **Files** | `src/components/case-study/HeroSceneLoop.jsx`, `tests/component/heroSceneLoop.test.jsx`, `docs/seo.md`, `docs/testing.md` |
+
 #### Case study: duplicate tile keys when repository languages slug alike · 2026-12-05
 
 | | |

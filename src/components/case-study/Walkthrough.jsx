@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { m } from 'framer-motion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { dur, ease } from '@/lib/motion/caseStudy';
+import { observeReadingBand } from './readingBand';
 import { Rise } from './reveal';
 
 // M5: pinned walkthrough (issue #31). On a wide screen a sticky media panel
@@ -31,23 +32,21 @@ export default function Walkthrough({ steps, counters }) {
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return undefined;
-    // A thin band at the vertical centre: exactly one step crosses it. Not
-    // -50% on both sides — that collapses the band to zero height, and a
-    // zero-area intersection never reports isIntersecting in engines that
-    // require positive area, so `active` would stay 0 for the whole scroll.
-    // rootMargin parses only px and % (calc() throws), so the bottom holds
-    // back 0.1% (~1px on a typical viewport) instead.
-    const io = new IntersectionObserver(
-      (entries) => {
+    // A 1px band at the vertical centre: exactly one step crosses it. The
+    // band helper computes the margins in px from the viewport height and
+    // rebuilds the observer on resize — a vertical percentage rootMargin
+    // resolves against the root's WIDTH and carves no band at all on a
+    // viewport wider than tall (readingBand.js, defects table).
+    return observeReadingBand({
+      elements: () => stepRefs.current,
+      onEntries: (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) setActive(Number(entry.target.dataset.step));
         }
       },
-      { rootMargin: '-50% 0px -49.9% 0px', threshold: 0 },
-    );
-    stepRefs.current.forEach((el) => el && io.observe(el));
-    return () => io.disconnect();
+      top: 0.5,
+      bottom: 0.5,
+    });
   }, [steps.length]);
 
   const transition = reduced ? { duration: 0 } : { duration: dur.slow, ease: ease.out };

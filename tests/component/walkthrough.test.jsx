@@ -1,13 +1,16 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The pinned walkthrough's scroll spy (issue #31, PR #221 review). The active
-// step is the one crossing a band carved at the vertical centre of the
-// viewport with rootMargin. Both vertical margins at -50% collapse that band
-// to zero height, and a zero-area intersection never reports isIntersecting
-// in engines that require positive area — the walkthrough then never
-// advances past step 1 for the whole scroll. rootMargin cannot carry calc()
-// (px and % only), so the fix holds the bottom margin back instead.
+// The pinned walkthrough's scroll spy (issue #31, PR #221 review, and the
+// reading-band review). The active step is the one crossing a band carved at
+// the vertical centre of the viewport with rootMargin. Two ways that band has
+// died: both vertical margins at -50% collapse it to zero height (a zero-area
+// intersection never reports isIntersecting in engines that require positive
+// area), and — the deeper defect — vertical PERCENTAGE margins resolve
+// against the root's WIDTH, so on any viewport wider than tall they overshoot
+// the height and leave no band at all (at 1440×900, -50% is -720px of a 900px
+// root). The spy must observe with pixel margins derived from the viewport
+// height (readingBand.js) and rebuild them when the height changes.
 
 vi.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
 
@@ -28,6 +31,7 @@ class FakeObserver {
     this.callback = callback;
     this.options = options;
     this.observed = [];
+    this.disconnected = false;
     observers.push(this);
   }
 
@@ -35,30 +39,53 @@ class FakeObserver {
     this.observed.push(el);
   }
 
-  disconnect() {}
+  disconnect() {
+    this.disconnected = true;
+  }
 }
 
 beforeEach(() => {
   observers = [];
   vi.stubGlobal('IntersectionObserver', FakeObserver);
+  // The defect's own shape: wider than tall, where a -50% vertical margin
+  // (resolved against the width) would eat the whole 900px height.
+  window.innerWidth = 1440;
+  window.innerHeight = 900;
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const stepSpy = () =>
-  observers.find((o) => o.observed.some((el) => el.classList?.contains('cs-walk__step')));
+const stepSpies = () =>
+  observers.filter((o) => o.observed.some((el) => el.classList?.contains('cs-walk__step')));
+const stepSpy = () => stepSpies().at(-1);
 
 describe('walkthrough scroll spy', () => {
-  it('carves a centre band with positive height, every step observed', () => {
+  it('carves a 1px centre band in pixels of the viewport HEIGHT, every step observed', () => {
     render(<Walkthrough steps={STEPS} counters={COUNTERS} />);
     const io = stepSpy();
     expect(io).toBeDefined();
     expect(io.observed).toHaveLength(STEPS.length);
-    const [top, , bottom] = io.options.rootMargin.split(' ').map(parseFloat);
-    // The band's top edge stays pinned to the viewport's centre line…
-    expect(top).toBe(-50);
-    // …and the band keeps positive height: '-50% … -50%' measures 0 here.
-    expect(100 + top + bottom).toBeGreaterThan(0);
+    // Never %: a vertical percentage resolves against the 1440px width and
+    // leaves no band in this 900px-tall viewport.
+    expect(io.options.rootMargin).toBe('-450px 0px -449px 0px');
     expect(io.options.threshold).toBe(0);
+  });
+
+  it('rebuilds the band from the new height on resize, and not for width alone', () => {
+    render(<Walkthrough steps={STEPS} counters={COUNTERS} />);
+    const first = stepSpy();
+    act(() => {
+      window.innerHeight = 700;
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(stepSpies()).toHaveLength(2);
+    expect(first.disconnected).toBe(true);
+    expect(stepSpy().options.rootMargin).toBe('-350px 0px -349px 0px');
+    expect(stepSpy().observed).toHaveLength(STEPS.length);
+    act(() => {
+      window.innerWidth = 390;
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(stepSpies()).toHaveLength(2);
   });
 
   it('hands the panel to the step crossing the band', () => {

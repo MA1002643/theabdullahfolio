@@ -14,10 +14,11 @@ import { useEffect, useRef, useState } from 'react';
 // never a swap. Everything errs toward the still, exactly like the
 // cinemagraph it replaces: HeroMedia holds the mount gates (reduced motion
 // never downloads a byte, nor does a device that asked for less); here,
-// any decode or network failure unmounts the video, playback pauses
-// off-screen and in hidden tabs, and autoplay refusal (a browser policy,
-// e.g. battery saver) withdraws the layer rather than leaving a frozen
-// first frame at full opacity.
+// any decode or network failure unmounts the video, playback starts only
+// once the loop is actually on screen (preload="none": a mount scrolled
+// past costs no bytes), pauses off-screen and in hidden tabs, and a policy
+// refusal (e.g. battery saver) withdraws the layer rather than leaving a
+// frozen first frame at full opacity.
 //
 // The resolution rung follows projects/SceneVideo.jsx: one file for every
 // device was called out there as a mistake, and `media` on <source> is only
@@ -43,14 +44,20 @@ export default function HeroSceneLoop({ sources }) {
     setRung(sources.find((s) => need <= s.max) ?? sources[sources.length - 1]);
   }, [sources]);
 
-  // Pause whenever not actually being seen (SceneVideo's two ANDed gates),
-  // and treat a refused autoplay as "this device does not want it".
+  // Play only while actually being seen (SceneVideo's two ANDed gates), and
+  // treat a refused playback as "this device does not want it". The mount
+  // happens in idle time, often with the hero already scrolled past, so
+  // visibility starts FALSE: the first play() — which under preload="none"
+  // is also the first byte of the recording fetched or decoded — waits for
+  // the observer's first intersecting report. No `autoPlay` attribute for
+  // the same reason: it requests playback (and so the download) at mount,
+  // before the observer has said anything.
   useEffect(() => {
     if (!rung || dead) return undefined;
     const el = videoRef.current;
     if (!el) return undefined;
 
-    let onScreen = true;
+    let onScreen = false;
     const sync = () => {
       if (onScreen && !document.hidden) {
         const p = el.play?.();
@@ -76,8 +83,10 @@ export default function HeroSceneLoop({ sources }) {
       );
       io.observe(el);
     }
+    // No observer (no real browser lacks one) errs toward the still: the
+    // video simply never starts. No eager sync() either — nothing is playing
+    // yet, and the first play belongs to the first intersecting report.
     document.addEventListener('visibilitychange', sync);
-    sync();
 
     return () => {
       io?.disconnect();
@@ -90,11 +99,10 @@ export default function HeroSceneLoop({ sources }) {
     <video
       ref={videoRef}
       className={`cs-hero-media__fx${live ? ' is-live' : ''}`}
-      autoPlay
       loop
       muted
       playsInline
-      preload="metadata"
+      preload="none"
       disablePictureInPicture
       disableRemotePlayback
       // Decorative double of the labelled <Image> beneath — hidden entirely.

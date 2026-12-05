@@ -6,6 +6,7 @@ import { AnimatePresence } from '@/components/motion/AnimatePresence';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { claimEscape } from '@/lib/escapeKey';
 import { distance, dur, ease, stagger } from '@/lib/motion/caseStudy';
+import { observeReadingBand } from './readingBand';
 import { useEnteredView } from './reveal';
 
 // M11: the chapter index (issue #31).
@@ -54,10 +55,16 @@ const ROW = {
 function useActiveChapter(chapters) {
   const [active, setActive] = useState(0);
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return undefined;
     const visible = new Map();
-    const io = new IntersectionObserver(
-      (entries) => {
+    // The reading line: a band over [35%, 40%] of the viewport HEIGHT. The
+    // band helper computes the margins in px and rebuilds the observer on
+    // resize — a vertical percentage rootMargin resolves against the root's
+    // WIDTH and carves no band at all on a viewport wider than tall
+    // (readingBand.js, defects table), which left the index stuck on
+    // chapter 1. A rebuild's initial records refresh every map entry.
+    return observeReadingBand({
+      elements: () => chapters.map((c) => document.getElementById(c.anchor)),
+      onEntries: (entries) => {
         for (const entry of entries) visible.set(entry.target.id, entry.isIntersecting);
         // The LAST chapter whose top has crossed the reading line: a short
         // chapter followed by a tall one hands over as soon as the tall one
@@ -65,13 +72,9 @@ function useActiveChapter(chapters) {
         const index = chapters.findLastIndex((c) => visible.get(c.anchor));
         if (index !== -1) setActive(index);
       },
-      { rootMargin: '-35% 0px -60% 0px', threshold: 0 },
-    );
-    for (const c of chapters) {
-      const el = document.getElementById(c.anchor);
-      if (el) io.observe(el);
-    }
-    return () => io.disconnect();
+      top: 0.35,
+      bottom: 0.6,
+    });
   }, [chapters]);
   return active;
 }

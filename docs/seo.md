@@ -3061,6 +3061,16 @@ remains in `HeroMedia` for a hero that only has a still).
   `NotAllowedError` autoplay refusal — unmounts the layer, leaving the
   still as the page.
 
+**Tightened (2026-12-05).** The idle mount often lands with the hero
+already scrolled past, and the `<video>` still carried `autoPlay`, a
+visibility gate initialised to "seen" and `preload="metadata"`, so the
+recording could be fetched and decoded for a viewport that never scrolls
+back up. Now nothing requests playback at mount — no `autoPlay`,
+`preload="none"`, visibility starting false — and the first `play()`,
+which is also the first byte fetched, waits for the visibility observer's
+first intersecting report (`HeroSceneLoop.jsx`; the test plan's defects
+table pairs this with the reading-band fix of the same day).
+
 **Rejected:** extending the shader (masks displace pixels; an orbit moves
 UI); an `<iframe>` of the homepage (a second live copy of the site inside
 itself — uncacheable, focusable, and recursive on this very page); and

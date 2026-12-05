@@ -82,6 +82,43 @@ describe('chapter index: wide rail', () => {
     expect([...list.children].every((el) => el.tagName === 'LI')).toBe(true);
   });
 
+  it('follows the reading band: px margins from the height, the LAST crossed chapter wins', () => {
+    // The spy must never carve its band in %: a vertical percentage
+    // rootMargin resolves against the viewport WIDTH, which on any screen
+    // wider than tall leaves no band and the index sat on chapter 1 for the
+    // whole scroll (defects table; readingBand.js).
+    const made = [];
+    class FakeObserver {
+      constructor(callback, options) {
+        this.callback = callback;
+        this.options = options;
+        this.observed = [];
+        made.push(this);
+      }
+
+      observe(el) {
+        this.observed.push(el);
+      }
+
+      unobserve() {}
+
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    window.innerWidth = 1440;
+    window.innerHeight = 900;
+    mountSections();
+    renderWithIntl(<ChapterIndex chapters={CHAPTERS} labels={LABELS} />);
+    const io = made.find((o) => o.observed.some((el) => el.id === 'chapter-overview'));
+    expect(io.observed).toHaveLength(CHAPTERS.length);
+    expect(io.options.rootMargin).toBe('-315px 0px -540px 0px');
+    act(() => io.callback(io.observed.map((el, i) => ({ target: el, isIntersecting: i <= 1 }))));
+    const list = within(screen.getByRole('navigation', { name: 'Chapters' })).getAllByRole('list')[0];
+    const links = within(list).getAllByRole('link');
+    expect(links[1]).toHaveAttribute('aria-current', 'location');
+    expect(links[0]).not.toHaveAttribute('aria-current');
+  });
+
   it('jumps to the chapter: scrolls, writes the fragment, focuses the heading', () => {
     mountSections();
     renderWithIntl(<ChapterIndex chapters={CHAPTERS} labels={LABELS} />);

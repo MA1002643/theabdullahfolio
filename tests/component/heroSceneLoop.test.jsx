@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The hero live-recording loop's gates and fail-safety (issue #31, owner
@@ -7,6 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // reduced motion and a device asking for less (Save-Data, small memory or
 // core count) never download a byte, a failed or refused playback unmounts
 // the layer, and the fade-in waits for real playing frames.
+//
+// The mount itself happens in idle time, often with the hero already
+// scrolled past, so the recording must cost nothing until it is actually
+// seen: no `autoPlay`, `preload="none"`, visibility starting false, and the
+// first play() held for the visibility observer's first intersecting report
+// (an `autoPlay` attribute or an eager play() at mount fetches and decodes
+// the file for a viewport that may never scroll back up).
 
 let reduced = false;
 vi.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => reduced }));
@@ -38,11 +45,41 @@ const MEDIA = {
 // jsdom's HTMLMediaElement has no real playback: play() must be stubbed or
 // it logs "not implemented". Resolving is the autoplay-granted browser.
 let playStub;
+let pauseStub;
+
+// The setup's global IntersectionObserver is inert (never fires), which would
+// leave the loop silent forever now that playback waits for an intersecting
+// report: capture each construction so a test can drive visibility.
+let observers;
+class FakeObserver {
+  constructor(callback, options) {
+    this.callback = callback;
+    this.options = options;
+    this.observed = [];
+    observers.push(this);
+  }
+
+  observe(el) {
+    this.observed.push(el);
+  }
+
+  unobserve() {}
+
+  disconnect() {}
+}
+const loopSpy = () => observers.find((o) => o.observed.some((el) => el.tagName === 'VIDEO'));
+const setOnScreen = (isIntersecting) => {
+  const io = loopSpy();
+  act(() => io.callback([{ target: io.observed[0], isIntersecting }]));
+};
+
 beforeEach(() => {
+  observers = [];
+  vi.stubGlobal('IntersectionObserver', FakeObserver);
   playStub = vi
     .spyOn(window.HTMLMediaElement.prototype, 'play')
     .mockImplementation(() => Promise.resolve());
-  vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  pauseStub = vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   // jsdom may report a tiny machine; the gate under test must see a device
   // that did NOT ask for less unless a case says otherwise.
   Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8, configurable: true });
@@ -56,6 +93,7 @@ afterEach(() => {
   reduced = false;
   delete navigator.connection;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('hero loop gates (HeroMedia)', () => {
@@ -81,7 +119,7 @@ describe('hero loop gates (HeroMedia)', () => {
     await waitFor(() => expect(container.querySelector('video')).toBeNull());
   });
 
-  it('mounts the loop, plays it, and fades in only on real playing frames', async () => {
+  it('mounts the loop silent and unfetched; plays on intersection; fades in on real frames', async () => {
     const { container } = render(<HeroMedia {...MEDIA} />);
     const video = await waitFor(() => {
       const el = container.querySelector('video');
@@ -89,17 +127,30 @@ describe('hero loop gates (HeroMedia)', () => {
       return el;
     });
     expect(video).toHaveAttribute('aria-hidden');
-    // §5: metadata only, like every scene video — never the whole multi-MB
-    // recording at mount; playback pulls data when it actually starts.
-    expect(video).toHaveAttribute('preload', 'metadata');
+    // §5: nothing at mount — not even metadata, and no autoPlay. The idle
+    // mount often lands with the hero scrolled past; the first play(), gated
+    // on the observer's first intersecting report, is what pulls the stream.
+    expect(video).toHaveAttribute('preload', 'none');
+    expect(video).not.toHaveAttribute('autoplay');
     expect(video.querySelector('source[type="video/webm"]')).toHaveAttribute(
       'src',
       '/x/hero-loop.webm',
     );
+    expect(playStub).not.toHaveBeenCalled();
+    setOnScreen(true);
     await waitFor(() => expect(playStub).toHaveBeenCalled());
     expect(video.className).not.toContain('is-live');
     fireEvent(video, new Event('playing'));
     expect(video.className).toContain('is-live');
+  });
+
+  it('pauses when the loop scrolls back off screen', async () => {
+    const { container } = render(<HeroMedia {...MEDIA} />);
+    await waitFor(() => expect(container.querySelector('video')).not.toBeNull());
+    setOnScreen(true);
+    await waitFor(() => expect(playStub).toHaveBeenCalled());
+    setOnScreen(false);
+    expect(pauseStub).toHaveBeenCalled();
   });
 
   it('picks the small rung for a narrow painted width', async () => {
@@ -127,10 +178,11 @@ describe('hero loop fail-safety (HeroSceneLoop)', () => {
     await waitFor(() => expect(container.querySelector('video')).toBeNull());
   });
 
-  it('an autoplay refusal (NotAllowedError) withdraws to the still', async () => {
+  it('a playback refusal (NotAllowedError) withdraws to the still', async () => {
     playStub.mockImplementation(() => Promise.reject(new DOMException('no', 'NotAllowedError')));
     const { container } = render(<HeroSceneLoop sources={SOURCES} />);
     await waitFor(() => expect(container.querySelector('video')).not.toBeNull());
+    setOnScreen(true);
     await waitFor(() => expect(container.querySelector('video')).toBeNull());
   });
 
@@ -138,6 +190,7 @@ describe('hero loop fail-safety (HeroSceneLoop)', () => {
     playStub.mockImplementation(() => Promise.reject(new DOMException('no', 'AbortError')));
     const { container } = render(<HeroSceneLoop sources={SOURCES} />);
     await waitFor(() => expect(container.querySelector('video')).not.toBeNull());
+    setOnScreen(true);
     // Give the rejection a tick to (wrongly) act, then confirm it did not.
     await new Promise((r) => setTimeout(r, 10));
     expect(container.querySelector('video')).not.toBeNull();
