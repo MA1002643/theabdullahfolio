@@ -32,14 +32,19 @@ export default function Walkthrough({ steps, counters }) {
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return undefined;
-    // A band one pixel tall at the vertical centre: exactly one step crosses it.
+    // A thin band at the vertical centre: exactly one step crosses it. Not
+    // -50% on both sides — that collapses the band to zero height, and a
+    // zero-area intersection never reports isIntersecting in engines that
+    // require positive area, so `active` would stay 0 for the whole scroll.
+    // rootMargin parses only px and % (calc() throws), so the bottom holds
+    // back 0.1% (~1px on a typical viewport) instead.
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) setActive(Number(entry.target.dataset.step));
         }
       },
-      { rootMargin: '-50% 0px -50% 0px', threshold: 0 },
+      { rootMargin: '-50% 0px -49.9% 0px', threshold: 0 },
     );
     stepRefs.current.forEach((el) => el && io.observe(el));
     return () => io.disconnect();

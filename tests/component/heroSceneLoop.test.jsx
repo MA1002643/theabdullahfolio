@@ -89,6 +89,9 @@ describe('hero loop gates (HeroMedia)', () => {
       return el;
     });
     expect(video).toHaveAttribute('aria-hidden');
+    // §5: metadata only, like every scene video — never the whole multi-MB
+    // recording at mount; playback pulls data when it actually starts.
+    expect(video).toHaveAttribute('preload', 'metadata');
     expect(video.querySelector('source[type="video/webm"]')).toHaveAttribute(
       'src',
       '/x/hero-loop.webm',

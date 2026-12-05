@@ -101,7 +101,11 @@ export default async function CaseStudy({ project, locale }) {
     }
     const facts = [{ id: 'category', label: t('facts.category'), value: category }];
     const started = monthYear(project.date, locale);
-    if (started) facts.push({ id: 'started', label: t('facts.started'), value: started });
+    // `dateTime` makes the plate render this value as a <time>: it is raw Intl
+    // output with no catalogue message around it (unlike the full form's
+    // timeline), and <time> is the one wrapper the pseudo-locale gate exempts
+    // for exactly that (CLDR has no pseudo data, so it formats as English).
+    if (started) facts.push({ id: 'started', label: t('facts.started'), value: started, dateTime: project.date });
     if (repoUrl) {
       facts.push(
         links.source

@@ -105,6 +105,10 @@ export default function FactsPlate({ facts, label }) {
                     <a href={fact.href} target="_blank" rel="noopener noreferrer" className="cs-link">
                       {fact.value}
                     </a>
+                  ) : fact.dateTime ? (
+                    // A dated value is Intl output: <time> is its semantic
+                    // element, and the pseudo-locale gate's exemption for it.
+                    <time dateTime={fact.dateTime}>{fact.value}</time>
                   ) : (
                     fact.value
                   )}

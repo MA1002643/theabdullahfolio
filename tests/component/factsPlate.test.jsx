@@ -59,6 +59,20 @@ describe('overview facts plate (FactsPlate)', () => {
     }
   });
 
+  it('renders a dated value as <time>, the wrapper the pseudo gate exempts for Intl output', () => {
+    const { container } = render(
+      <FactsPlate
+        facts={[{ id: 'started', label: 'Started', value: 'Feb 2025', dateTime: '2025-02-13' }]}
+        label="Project facts"
+      />,
+    );
+    const time = container.querySelector('dd time');
+    expect(time).toHaveAttribute('datetime', '2025-02-13');
+    expect(time.textContent).toBe('Feb 2025');
+    // Still inside the moving, ramp-wearing span, like every other value.
+    expect(time.closest('.cs-mask__inner').classList.contains('cs-facts__fill')).toBe(true);
+  });
+
   it('server-renders every fact masked and every filament undrawn and hot', () => {
     const html = renderToString(<FactsPlate facts={FACTS} label="Project facts" />);
     // Text hidden by transform inside the mask's clip, never by opacity.

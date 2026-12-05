@@ -125,6 +125,9 @@ test.describe('the sitewide ⌘K palette', { tag: '@cross-browser' }, () => {
     await page.goto('/about');
     await settle(page);
     await page.keyboard.press(hotkey(browserName));
+    // Like every sibling: first the dialog, then its rows — a failed open and
+    // a missing sitewide row are different defects and must report as such.
+    await expect(palette(page)).toBeVisible();
     await page.getByRole('option', { name: 'Check a job description against his experience' }).click();
     const field = page.getByRole('textbox', { name: 'Job description' });
     await expect(field).toBeFocused();

@@ -94,7 +94,7 @@ export default function HeroSceneLoop({ sources }) {
       loop
       muted
       playsInline
-      preload="auto"
+      preload="metadata"
       disablePictureInPicture
       disableRemotePlayback
       // Decorative double of the labelled <Image> beneath — hidden entirely.

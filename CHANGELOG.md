@@ -268,6 +268,39 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 | **Test-plan check** | Nothing to add: a voice change on existing elements, covered by the existing a11y runs; the fire-ink-on-slate contrast pairing is the one CI already holds to a11y 1.0 on these same cards. Visual set: the project pages re-render on the next baselines run; promote deliberately. |
 | **Docs** | `docs/seo.md` §22 gains a dated revision (the two carriers, the Firefox `color`-over-clip constraint, the gold/muted tokens leaving the chapter); `npm run notes:translate` still to run for the changed block. |
 
+#### PR review: the walkthrough's dead centre band, and the loop's eager preload
+
+| | |
+|:--|:--|
+| **Ref** | [PR #221](https://github.com/MA1002643/theabdullahfolio/pull/221) review, 2026-12-02: three findings on the case-study branch. |
+| **Files** | **changed** `src/components/case-study/Walkthrough.jsx` (the observer band), `src/components/case-study/HeroSceneLoop.jsx` (`preload`), `tests/component/heroSceneLoop.test.jsx` (+1 assertion), `docs/testing.md` (two defect rows), `tests/vitest-cases.json` (`npm run test:count`); **new** `tests/component/walkthrough.test.jsx`. |
+| **Fixed** | The pinned walkthrough's scroll spy carved its centre band with `rootMargin: '-50% 0px -50% 0px'` — both vertical margins at −50% leave the observer's root zero-height, and a zero-area intersection never reports `isIntersecting` in engines that require positive area, so `active` stayed 0 and the panel never changed slides. The bottom margin now holds back 0.1% (`-49.9%`), keeping the band's top edge on the centre line; not the review's suggested `calc(-50% + 1px)`, because `rootMargin` parses only px and % and throws on a `calc()`. And the hero recording mounted with `preload="auto"`, fetching the entire multi-megabyte loop at mount; it is now `preload="metadata"`, matching `HomeSceneVideo.jsx` and `SceneVideo.jsx`. |
+| **PR description** | The third finding — the PR promised "ten chapters" ending in a Next-project chapter — is corrected in the PR body, not the code: the `next` hand-off was removed in the owner's 2026-11-15 review in favour of the stack chapter (recorded in `chapters.js` and in this log's "dressed to the About page's standard" entry), the page renders nine chapters including the hero, and the crawlable previous/next sibling links at the page end remain the hand-off. |
+| **i18n check** | No visitor-facing text: an observer option and a media attribute. |
+| **Lazy-loading check** | The loop now fetches metadata only at mount and playback pulls data; the LCP still's `preload` strategy is untouched. |
+| **LazyMotion check** | No animation added: the observer drives the existing `animate` binding, whose static-mode behaviour is unchanged. |
+| **Privacy check** | Nothing to change: no new storage, cookie, processor or server-side data. |
+| **Palette check** | Nothing to add: no new page, landmark or action. |
+| **Test-plan check** | **Component**: **new** `walkthrough.test.jsx` (the centre band keeps positive height — it measures exactly 0 on the old margins — and the captured callback hands the panel to the crossing step); `heroSceneLoop.test.jsx` pins `preload="metadata"`. Two rows in the defects table. Run: both suites, 10/10. |
+| **Docs** | Decision-record check: `docs/seo.md` §22 states neither the band arithmetic nor the preload value, so no revision; `docs/testing.md` gains the two defect rows, `npm run notes:translate` run over the changed block. |
+
+#### CI triage: the pseudo gate's short-form date, the ⌘K copy that never retried, and the stale test count
+
+| | |
+|:--|:--|
+| **Ref** | The three checks failing on [PR #221](https://github.com/MA1002643/theabdullahfolio/pull/221) (run 45392642445, 2026-11-24): Browser quality, Flake burn-in, Lint. |
+| **Files** | **changed** `src/components/case-study/CaseStudy.jsx` (the started fact carries `dateTime`), `src/components/case-study/FactsPlate.jsx` (a dated value renders as `<time>`), `src/components/commandPalette/usePaletteSiteCopy.js` (the copy fetch retries on open), `tests/component/factsPlate.test.jsx` (+1 case), `tests/e2e/command-palette.spec.js` (the fit check asserts the dialog first), `docs/testing.md` (two defect rows), `tests/vitest-cases.json` (`npm run test:count`); **new** `tests/component/paletteSiteCopy.test.jsx`. |
+| **Browser quality** | The pseudo gate failed `/en-XA/projects/afaaqx` on "Feb 2025": the short form's Started fact is raw `Intl` output pushed as a plain value, with no catalogue message to bracket it. It now renders as `<time dateTime="…">` — the wrapper the gate exempts because CLDR has no pseudo data, and the semantic element for a date anyway. The full form's timeline was never exposed (its date interpolates into `facts.timelineOngoing`). |
+| **Flake burn-in** | The fit-check case timed out once in five: `PaletteSite`'s copy is one dynamic import, a failed fetch resolves null, and the hook never asked again — one bad fetch left the visit's palette with route jumps only, no sitewide commands at all (the deferred-dialogs defect, in copy form). `usePaletteSiteCopy` now re-runs its load on each open while the copy is missing and short-circuits once it holds it; the e2e case asserts the dialog opened before reaching for its rows. |
+| **Lint** | `count-vitest-cases --check` failed because the committed `tests/vitest-cases.json` trailed the branch's suites. Regenerated (with this change's new cases: 2,264 in 215 files); the browser count is unchanged. |
+| **i18n check** | No new visitor-facing text: the `<time>` value is the same `Intl` output in the reader's own locale and digits; the copy retry changes when words load, not the words. |
+| **Lazy-loading check** | Nothing new to defer: the copy stays a fetched-on-idle/open chunk; the retry only re-asks for what already failed. |
+| **LazyMotion check** | No animation added: the `<time>` sits inside the existing mask spans; the hook touches no motion. |
+| **Privacy check** | Nothing to change: no new storage, cookie, processor or server-side data. |
+| **Palette check** | Nothing to add, one behaviour repaired: the sitewide commands now survive a failed copy fetch by retrying on the next open. |
+| **Test-plan check** | **Component**: **new** `paletteSiteCopy.test.jsx` (a failed fetch is retried on the next open — fails on the old hook; loaded copy is never re-fetched); `factsPlate.test.jsx` pins the `<time>` wrapper. **E2E**: the fit check asserts the palette dialog before its rows. Two rows in the defects table. Run: `paletteSiteCopy`, `factsPlate`, `caseStudy`, `motionStaticFallback` — 39/39; the pseudo gate re-run locally against a pseudo build for `/en-XA/projects/afaaqx`. |
+| **Docs** | Decision-record check: `docs/seo.md` describes none of the three mechanisms, so no revision; `docs/testing.md` gains the two defect rows, `npm run notes:translate` run over the changed block. |
+
 #### Engineering notes in all twenty languages, every line of them
 
 | | |
