@@ -113,6 +113,17 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 | **i18n / privacy / lazy-loading / palette / LazyMotion checks** | Nothing to change: no visitor-facing text, no data collected, no new assets or modules, no new landmark or action, no animation change. |
 | **Test-plan check** | The `case-study version sources` suite, the public-asset direction and the shader-shape case above; `sitemapDrift` 35/35, `heroSceneEffect` 6/6; three defects rows in `docs/testing.md`. |
 
+#### Keyboard focus reveals the case-study entrances (review)
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31), 2026-12-06: the facts plate's repository/demo anchors and each craft-note card's read link are tabbable while their reveal gates wait (the chapter's observer scope, the card's own observer), so a Tab could land keyboard focus on an element still at its hidden pose through the reveal delay — a focus ring on nothing (WCAG 2.4.11), the /uses Bench defect's shape on two new surfaces. |
+| **Files** | **new** `src/lib/motion/settleRunningLayers.js` (lifted verbatim from `useStagedReveal.js`, framer-version notes included); **changed** `src/components/case-study/reveal.jsx` (`useFocusReveal`), `FactsPlate.jsx`, `NoteCard.jsx`, `src/components/uses/useStagedReveal.js` (imports the moved function), `tests/component/factsPlate.test.jsx`, `tests/component/caseStudy.test.jsx`. |
+| **Fix** | `useFocusReveal(revealed)`: the wrapper's `onFocus` (focusin semantics, so the anchor's focus bubbles to it) handles the three windows the /uses fix mapped — a pending gate opens that frame with every delay and duration collapsed to zero (`forced`, ORed into `shown`); a reveal already running is landed by `settleRunningLayers`, because a new transition prop never reaches a running tween; finished, nothing. The links stay in the tab order — removing them until revealed would make them keyboard-unreachable, since tabbing is what scrolls them in at all. |
+| **LazyMotion check** | The gate stays state bound to `animate` (§6): static mode re-renders at the target when `forced` flips, and `settleRunningLayers` is a no-op there (nothing is animating). The shared module uses `visualElementStore`, not the banned engine APIs, and sits in no root layout's static graph. |
+| **i18n / privacy / lazy-loading / palette checks** | Nothing to change: no visitor-facing text, no data collected, no new assets or chunks (the moved module ships where its importers already did), no new landmark or action. |
+| **Test-plan check** | Pre-reveal focus cases in `factsPlate.test.jsx` (the chapter scope held shut, focus flips the plate that frame) and `caseStudy.test.jsx` (the note card, under reduced motion); the running-window machinery keeps its own suite (`stagedRevealFocus.test.jsx`, unmoved). Run: `caseStudy`, `factsPlate`, `stagedRevealFocus`, `motionStaticFallback`, `lazyMotion`, `usesPlateRevealBeat` — 55/55. A defects row in `docs/testing.md`. |
+
 #### The Live demo pill takes the trigger's hover (owner request)
 
 | | |

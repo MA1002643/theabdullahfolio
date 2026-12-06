@@ -1,7 +1,7 @@
 'use client';
 
 import { m } from 'framer-motion';
-import { useRevealShown } from './reveal';
+import { useFocusReveal, useRevealShown } from './reveal';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { distance, dur, ease, stagger } from '@/lib/motion/caseStudy';
 
@@ -47,13 +47,22 @@ const ITEM_STEP = 2 * stagger.item;
 const MAX_STEP = 7;
 
 export default function FactsPlate({ facts, label }) {
-  const shown = useRevealShown();
+  const scoped = useRevealShown();
   const reduced = useReducedMotion();
+  // A repository/demo fact is an anchor, and it is tabbable while the plate
+  // waits for its chapter's observer: a Tab landing there before the scope
+  // fires (or mid-cascade) would put focus behind the value's clipped mask.
+  // Focus anywhere inside reveals the plate THAT FRAME — `forced` joins the
+  // scope's flip and collapses every delay and duration to zero.
+  const { forced, onFocus } = useFocusReveal(scoped);
+  const shown = scoped || forced;
   const rise = (delay, duration = dur.slow) =>
-    reduced ? { duration: 0 } : { duration, ease: ease.out, delay };
+    reduced || forced ? { duration: 0 } : { duration, ease: ease.out, delay };
   return (
     <m.dl
       data-cs-rise=""
+      data-cs-revealed={shown ? '' : undefined}
+      onFocus={onFocus}
       aria-label={label}
       className="abt-frame cs-card cs-facts"
       initial={{ opacity: 0, y: distance.rise }}
@@ -72,7 +81,7 @@ export default function FactsPlate({ facts, label }) {
                 initial={{ scaleX: 0, backgroundColor: HOT }}
                 animate={{ scaleX: shown ? 1 : 0, backgroundColor: shown ? COOLED : HOT }}
                 transition={
-                  reduced
+                  reduced || forced
                     ? { duration: 0 }
                     : {
                         scaleX: { duration: dur.base, ease: ease.out, delay: at },

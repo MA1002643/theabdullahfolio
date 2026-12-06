@@ -1,7 +1,8 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { m } from 'framer-motion';
+import { settleRunningLayers } from '@/lib/motion/settleRunningLayers';
 import { usePageTransition } from '@/components/pageTransition/PageTransitionProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useDirection } from '@/i18n/useDirection';
@@ -56,6 +57,47 @@ export function useEnteredView(ref) {
     return () => io.disconnect();
   }, [ref, entered]);
   return entered;
+}
+
+/**
+ * Keyboard safety for a revealable block that holds a focusable element (the
+ * facts plate's repository/demo anchors, a note card's read link). The links
+ * stay in the tab order — tabbing is how a keyboard user reaches and scrolls
+ * to them at all — but a Tab can land before the block's observer fires, or
+ * mid-cascade, which would put focus on an element still at its hidden pose:
+ * a focus ring on nothing (the /uses Bench defect, WCAG 2.4.11).
+ *
+ * Pass the block's own gate (`shown` WITHOUT `forced`), and spread the
+ * returned `onFocus` on the wrapper: React's onFocus has focusin semantics,
+ * so focus anywhere inside bubbles to it. Focus lands in one of the three
+ * windows the /uses fix mapped (useStagedReveal.js, review 2026-11-08):
+ *   · pending — the gate is shut: `forced` opens it, and the caller collapses
+ *     every delay/duration to zero while it is set, so the focused element is
+ *     visible the same frame;
+ *   · running — the gate is open but tweens sit in their stagger delay or
+ *     mid-flight: a new transition prop alone never reaches a running tween
+ *     (its target has not changed), so they are settled explicitly
+ *     (`settleRunningLayers`), and `forced` keeps any later change at 0s;
+ *   · finished — nothing to do.
+ * The entrance is choreography for readers, never a wait for the keyboard.
+ */
+export function useFocusReveal(revealed) {
+  const [forced, setForced] = useState(false);
+  // Layout effect, not passive, for the same reason as the /uses hook: updated
+  // passively the ref trails `revealed` by a tick, so a focus landing just
+  // after the reveal committed reads as "pending" on a block already playing.
+  const revealedRef = useRef(revealed);
+  useLayoutEffect(() => {
+    revealedRef.current = revealed;
+  }, [revealed]);
+  const onFocus = useCallback((event) => {
+    if (!revealedRef.current) {
+      setForced(true);
+      return;
+    }
+    if (settleRunningLayers(event.currentTarget)) setForced(true);
+  }, []);
+  return { forced, onFocus };
 }
 
 /**

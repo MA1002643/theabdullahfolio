@@ -6,7 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { useStaticMotion } from '@/components/motion/useStaticMotion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { dur, ease, stagger, distance } from '@/lib/motion/caseStudy';
-import { useEnteredView, useRevealShown } from './reveal';
+import { useEnteredView, useFocusReveal, useRevealShown } from './reveal';
 
 // One craft-note card (owner request, 2026-11-23): the cards stopped reading
 // as four copies of one block and became a choreographed set. Each card
@@ -46,7 +46,12 @@ export default function NoteCard({ item, index = 0, counter, headingId, readLabe
   const ref = useRef(null);
   const entered = useEnteredView(ref);
   const scoped = useRevealShown();
-  const shown = entered && scoped;
+  // The read link is tabbable while the card waits for ITS observer, so a Tab
+  // can land on it at the hidden pose with the reveal still to come. Focus
+  // anywhere in the card reveals it that frame: `forced` joins the gates and
+  // collapses the cascade's delays to zero.
+  const { forced, onFocus } = useFocusReveal(entered && scoped);
+  const shown = (entered && scoped) || forced;
   const reduced = useReducedMotion();
   const isStatic = useStaticMotion();
   const still = reduced || isStatic;
@@ -58,7 +63,7 @@ export default function NoteCard({ item, index = 0, counter, headingId, readLabe
   // `index * stagger.item` cascades cards that enter together (a desktop row);
   // a card entering alone keeps only that negligible residue.
   const t = (step, duration = dur.slow) =>
-    reduced
+    reduced || forced
       ? { duration: 0 }
       : { duration, ease: ease.out, delay: index * stagger.item + step * stagger.line };
   const pose = { initial: 'hidden', animate: shown ? 'shown' : 'hidden' };
@@ -67,6 +72,8 @@ export default function NoteCard({ item, index = 0, counter, headingId, readLabe
     <m.li
       ref={ref}
       data-cs-rise=""
+      data-cs-revealed={shown ? '' : undefined}
+      onFocus={onFocus}
       className="abt-frame cs-card cs-notes__card"
       style={still ? undefined : { y }}
       variants={FADE}

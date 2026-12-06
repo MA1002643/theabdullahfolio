@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 // The overview facts plate's written-ledger entrance (issue #31, owner
@@ -20,6 +20,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => false }));
 
 const { default: FactsPlate } = await import('@/components/case-study/FactsPlate');
+const { ChapterReveal } = await import('@/components/case-study/reveal');
 
 const FACTS = [
   { id: 'role', label: 'Role', value: 'Design & engineering' },
@@ -71,6 +72,23 @@ describe('overview facts plate (FactsPlate)', () => {
     expect(time.textContent).toBe('Feb 2025');
     // Still inside the moving, ramp-wearing span, like every other value.
     expect(time.closest('.cs-mask__inner').classList.contains('cs-facts__fill')).toBe(true);
+  });
+
+  it('reveals at once when keyboard focus lands before the chapter fires', async () => {
+    // The repository/demo facts are anchors, tabbable while the plate waits
+    // for its chapter's observer — the suite's global IO stub never fires, so
+    // this is exactly the window where a Tab would put focus behind the
+    // value's clipped mask. Focus must flip the plate to shown that frame.
+    const { container, getByRole } = render(
+      <ChapterReveal>
+        <FactsPlate facts={FACTS} label="Project facts" />
+      </ChapterReveal>,
+    );
+    const dl = container.querySelector('dl');
+    expect(dl).not.toHaveAttribute('data-cs-revealed');
+
+    await act(async () => getByRole('link').focus());
+    expect(dl).toHaveAttribute('data-cs-revealed');
   });
 
   it('server-renders every fact masked and every filament undrawn and hot', () => {

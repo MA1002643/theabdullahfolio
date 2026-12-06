@@ -16,6 +16,7 @@ vi.mock('@/components/pageTransition/PageTransitionProvider', () => ({
 }));
 
 const { default: ChapterIndex } = await import('@/components/case-study/ChapterIndex');
+const { default: NoteCard } = await import('@/components/case-study/NoteCard');
 const { default: Hero } = await import('@/components/case-study/chapters/Hero');
 const { default: ProjectPalette, buildProjectActions } = await import('@/components/case-study/ProjectPalette');
 const { getPaletteActions, resetPaletteRegistry } = await import('@/components/commandPalette/registry');
@@ -242,6 +243,32 @@ describe('hero', () => {
     // No links, so no links landmark either.
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.getByText('Private repository')).toBeInTheDocument();
+  });
+});
+
+describe('craft-note card keyboard focus', () => {
+  it('reveals the card at once when its link takes focus before the observers fire', async () => {
+    // The read link is tabbable while the card waits for ITS IntersectionObserver
+    // (the suite's global stub never fires — exactly the pre-reveal window), so a
+    // Tab would land focus on a link at the hidden pose. Focus must reveal the
+    // card that frame; under this suite's reduced motion the delays are already
+    // zero, so `shown` is the whole gate.
+    const { container } = renderWithIntl(
+      <ul>
+        <NoteCard
+          item={{ title: 'Grain', body: 'The ground.', href: '/notes/testing' }}
+          index={0}
+          counter="01"
+          headingId="note-grain"
+          readLabel="Read the note"
+        />
+      </ul>,
+    );
+    const card = container.querySelector('li');
+    expect(card).not.toHaveAttribute('data-cs-revealed');
+
+    await act(async () => screen.getByRole('link', { name: 'Read the note' }).focus());
+    expect(card).toHaveAttribute('data-cs-revealed');
   });
 });
 
