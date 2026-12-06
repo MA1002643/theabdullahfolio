@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { m, useScroll, useTransform } from 'framer-motion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -21,6 +21,17 @@ import { useDirection } from '@/i18n/useDirection';
 // keeps the server and client markup identical (the PageTitle hydration
 // lesson). Static mode never upgrades: a scroll-linked `x` would freeze at 0
 // there and strand every screen past the first.
+//
+// The upgrade must not MOVE the reader: growing the section shifts every
+// following chapter down, and the browser has already honoured a deep link
+// or restored a scroll position against the native layout. So the pinned
+// section starts at the native strip's measured height (captured at the
+// flip, so the flow is stable before any measurement), and when the real
+// height lands — in a layout effect, pre-paint — the scroll position is
+// shifted by the same delta whenever the section's end sat above the fold,
+// which is exactly when the shift would have carried the reader's chapter
+// away. The downgrade (a resize back under the breakpoint) compensates the
+// shrink the same way.
 
 const DESKTOP = '(hover: hover) and (pointer: fine) and (min-width: 1024px)';
 
@@ -28,17 +39,53 @@ export default function Gallery({ items, label }) {
   const reduced = useReducedMotion();
   const isStatic = useStaticMotion();
   const [desktop, setDesktop] = useState(false);
+  // Whichever strip is mounted. `swap` holds its geometry from just before a
+  // mode flip: the pinned strip's first height, and the downgrade's delta.
+  // State, not a ref: the pinned strip's initial height is read in render.
+  const rootRef = useRef(null);
+  const [swap, setSwap] = useState(null);
 
   useEffect(() => {
     const mql = window.matchMedia(DESKTOP);
-    const update = () => setDesktop(mql.matches);
+    const update = () => {
+      const el = rootRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        setSwap({ height: rect.height, bottom: rect.bottom });
+      }
+      setDesktop(mql.matches);
+    };
     update();
     mql.addEventListener?.('change', update);
     return () => mql.removeEventListener?.('change', update);
   }, []);
 
   const pinned = desktop && !reduced && !isStatic;
-  return pinned ? <PinnedStrip items={items} label={label} /> : <NativeStrip items={items} label={label} />;
+
+  // The upgrade's compensation lives in PinnedStrip's own measure (which
+  // knows the final height); the downgrade's lives here, because the pinned
+  // section is already gone when the native strip returns.
+  const wasPinned = useRef(false);
+  useLayoutEffect(() => {
+    const was = wasPinned.current;
+    wasPinned.current = pinned;
+    if (!was || pinned) return;
+    const el = rootRef.current;
+    if (!el || !swap) return;
+    const delta = el.getBoundingClientRect().height - swap.height;
+    if (delta !== 0 && swap.bottom < window.innerHeight) window.scrollBy(0, delta);
+  }, [pinned, swap]);
+
+  return pinned ? (
+    <PinnedStrip
+      items={items}
+      label={label}
+      sectionRef={rootRef}
+      initialHeight={swap?.height ?? null}
+    />
+  ) : (
+    <NativeStrip items={items} label={label} innerRef={rootRef} />
+  );
 }
 
 function Figure({ item, onFocus, focusable }) {
@@ -63,12 +110,12 @@ function Figure({ item, onFocus, focusable }) {
   );
 }
 
-function NativeStrip({ items, label }) {
+function NativeStrip({ items, label, innerRef }) {
   return (
     // A scrollable region must be reachable by keyboard (axe
     // `scrollable-region-focusable`), and a focusable region needs a name.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be keyboard-focusable (axe scrollable-region-focusable)
-    <div className="cs-gallery__native" role="region" aria-label={label} tabIndex={0}>
+    <div ref={innerRef} className="cs-gallery__native" role="region" aria-label={label} tabIndex={0}>
       {items.map((item) => (
         <Figure key={item.id} item={item} />
       ))}
@@ -76,24 +123,39 @@ function NativeStrip({ items, label }) {
   );
 }
 
-function PinnedStrip({ items, label }) {
-  const sectionRef = useRef(null);
+function PinnedStrip({ items, label, sectionRef, initialHeight }) {
   const stripRef = useRef(null);
   const travel = useRef(0);
-  const [height, setHeight] = useState(null);
+  // Starts at the native strip's height so the flow never jumps before the
+  // first measurement; the layout effect below replaces it pre-paint.
+  const [height, setHeight] = useState(initialHeight);
   const { sign } = useDirection();
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] });
   const x = useTransform(scrollYProgress, (p) => -sign * p * travel.current);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const strip = stripRef.current;
-    if (!strip) return undefined;
+    const section = sectionRef.current;
+    if (!strip || !section) return undefined;
     const measure = () => {
       // The track is `width: max-content`; it travels until its far edge
       // meets the far edge of the sticky viewport it sits in.
       const viewport = strip.parentElement?.clientWidth ?? strip.clientWidth;
       travel.current = Math.max(0, strip.scrollWidth - viewport);
-      setHeight(window.innerHeight + travel.current);
+      const next = window.innerHeight + travel.current;
+      const rect = section.getBoundingClientRect();
+      const prev = rect.height;
+      if (next === prev) return;
+      // Apply directly so the scroll shift lands in the same pre-paint pass;
+      // the state keeps React's render in agreement on the next commit.
+      section.style.height = `${next}px`;
+      setHeight(next);
+      // The section grows (or shrinks) at its end. If that end sat above the
+      // fold, everything on and above the reader's screen shifts by the
+      // delta — move with it so a deep link or restored position holds.
+      // While the reader is INSIDE the pin the end sits below the fold, so
+      // their progress is never yanked.
+      if (rect.bottom < window.innerHeight) window.scrollBy(0, next - prev);
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -103,7 +165,7 @@ function PinnedStrip({ items, label }) {
       ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, []);
+  }, [sectionRef]);
 
   // A keyboard user tabbing onto a screen scrolls the page to where that
   // screen is in view, so focus is never on something off to the side.

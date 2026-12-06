@@ -324,6 +324,21 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 | **Test-plan check** | **Component**: **new** `paletteSiteCopy.test.jsx` (a failed fetch is retried on the next open — fails on the old hook; loaded copy is never re-fetched); `factsPlate.test.jsx` pins the `<time>` wrapper. **E2E**: the fit check asserts the palette dialog before its rows. Two rows in the defects table. Run: `paletteSiteCopy`, `factsPlate`, `caseStudy`, `motionStaticFallback` — 39/39; the pseudo gate re-run locally against a pseudo build for `/en-XA/projects/afaaqx`. |
 | **Docs** | Decision-record check: `docs/seo.md` describes none of the three mechanisms, so no revision; `docs/testing.md` gains the two defect rows, `npm run notes:translate` run over the changed block. |
 
+#### The gallery's desktop upgrade stops moving the reader, and the cinemagraph's fade-in gate gets real coverage
+
+| | |
+|:--|:--|
+| **Ref** | [#31](https://github.com/MA1002643/theabdullahfolio/issues/31) follow-up, two review findings: the gallery's post-hydration upgrade changed the section's flow height (natural strip → viewport + travel), shifting every following chapter after a deep link or restored scroll position had already been honoured; and the hero cinemagraph's "starts hidden" test was vacuous — `stubContext()` returned null, the component withdrew the canvas, and `if (canvas)` asserted nothing. |
+| **Files** | **changed** `src/components/case-study/Gallery.jsx` (height-stable upgrade with scroll compensation), `tests/component/heroSceneEffect.test.jsx` (the vacuous case replaced by a success-path one), `docs/testing.md` (two defect rows), `tests/vitest-cases.json` (`npm run test:count`); **new** `tests/component/gallery.test.jsx`. |
+| **Fixed** | The pinned section now starts at the native strip's height, captured at the mode flip, so the flow is stable before any measurement; the measure runs in a layout effect, applies the height pre-paint, and shifts the scroll by the same delta whenever the section's end sat above the fold — the reader below the gallery is carried with the growth, a reader above sees nothing move, and a reader inside the pin is never yanked. The downgrade (a resize back under the breakpoint) compensates the shrink symmetrically from the geometry captured before the swap. The cinemagraph test now exercises a working GL context, a controllable texture load and a captured rAF queue, pinning that the canvas stays transparent until its first frame has actually drawn. |
+| **i18n check** | No visitor-facing text: geometry, scroll arithmetic and test scaffolding. |
+| **Lazy-loading check** | Nothing new to defer: the same strips, the same images, the same deferred cinemagraph chunk; only when the section's height is applied changed. |
+| **LazyMotion check** | No animation added: the pinned strip's scroll-linked `x` and its static-mode refusal to upgrade are unchanged; the measure moved from `useEffect` to `useLayoutEffect` without touching motion. |
+| **Privacy check** | Nothing to change: no new storage, cookie, processor or server-side data. |
+| **Palette check** | Nothing to add: no new page, landmark or action — and chapter jumps now land truthfully on desktop, which is the repair. |
+| **Test-plan check** | **Component**: **new** `gallery.test.jsx` (native-first render and upgrade on the media flip; `scrollBy` by the exact growth delta for a reader below; no scroll for a reader above; the downgrade's reverse shift); `heroSceneEffect.test.jsx` replaces the vacuous case with the success path (canvas survives, no `is-live` before the texture or before the scheduled frame runs, fade-in plus exactly one draw after). Two rows in the defects table. Run: gallery 4/4, heroSceneEffect 6/6, caseStudy + motionStaticFallback 36/36. |
+| **Docs** | Decision-record check: `docs/seo.md` §22 describes the native-first upgrade decision but not the section's height mechanics, so no revision; `docs/testing.md` gains the two defect rows, `npm run notes:translate` run over the changed block. |
+
 #### The ⌘K copy's English fallback no longer locks the visit out of its locale
 
 | | |
