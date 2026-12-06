@@ -113,6 +113,17 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 | **i18n / privacy / lazy-loading / palette / LazyMotion checks** | Nothing to change: no visitor-facing text, no data collected, no new assets or modules, no new landmark or action, no animation change. |
 | **Test-plan check** | The `case-study version sources` suite, the public-asset direction and the shader-shape case above; `sitemapDrift` 35/35, `heroSceneEffect` 6/6; three defects rows in `docs/testing.md`. |
 
+#### Review follow-ups: the gallery's reduced-motion downgrade, and the hero links' focus reveal
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31), 2026-12-06: two findings. |
+| **Files** | **changed** `src/components/case-study/Gallery.jsx` (a reduced-motion capture listener), `src/components/case-study/reveal.jsx` (`HeroReveal` becomes a focus gate on a `display: contents` wrapper, flagged `data-cs-revealed`), `src/components/case-study/HeroTitle.jsx` (collapses under `forced`), `tests/component/gallery.test.jsx` (+1 case; togglable preference mock, query-addressed media stubs), `tests/component/caseStudy.test.jsx` (+1 case; togglable page-transition mock), `docs/testing.md` (two defects rows), `tests/vitest-cases.json` (`npm run test:count`). |
+| **Gallery** | The pinned gallery's downgrade compensation reads `swap`, the geometry captured just before a mode flip — but only the desktop-breakpoint listener re-captured it. Reduced motion turning on while pinned arrives through its own media query, so `swap` still described the original native strip, the shrink delta computed to zero, and a reader below the gallery lost their place by the section's full extra height. A second listener on `(prefers-reduced-motion: reduce)` now runs the same capture in the task the event fires, before React re-renders on the preference (the capture's setState and `useReducedMotion`'s update batch together), so the swap geometry is always the strip the flip is leaving. |
+| **Hero** | The hero's outbound links are real anchors, tabbable while `HeroReveal` waits for the Ember Passage or sits in the links' entrance delay — focus could land on an invisible control (WCAG 2.4.11), the rail defect's shape on the last ungated reveal scope. `HeroReveal` takes `useFocusReveal`'s `onFocus` (a `display: contents` wrapper, so no layout changes): a pending gate opens that frame, `forced` joins the scope, `HeroTitle` joins `Rise` in collapsing to zero duration under it, and a running entrance is settled by `settleRunningLayers`. The gate stays one state bound to `animate` (§6). |
+| **i18n / privacy / lazy-loading / palette / LazyMotion checks** | Nothing to change: no visitor-facing text, no data collected, no new assets or chunks, no new landmark or action; `m.*` state-driven throughout, no engine API. |
+| **Test-plan check** | A reduced-motion-while-pinned downgrade case in `gallery.test.jsx` and a pre-lift link-focus case in `caseStudy.test.jsx`, both failing without their fixes. Run: `gallery`, `caseStudy`, `motionStaticFallback`, `lazyMotion` — 50/50. Two defects rows in `docs/testing.md`. |
+
 #### The chapter rail reveals under keyboard focus (review)
 
 | | |

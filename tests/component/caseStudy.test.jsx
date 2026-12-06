@@ -11,8 +11,11 @@ import enDetail from '../../messages/en/ProjectDetail.json';
 // short-form /projects/afaaqx are both in DYNAMIC_SAMPLES).
 
 vi.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
+// Togglable, so the hero focus test can hold its gate shut: HeroReveal waits
+// for the Ember Passage to lift, and `transitioning: true` is that window.
+let transitioning = false;
 vi.mock('@/components/pageTransition/PageTransitionProvider', () => ({
-  usePageTransition: () => ({ transitioning: false }),
+  usePageTransition: () => ({ transitioning }),
 }));
 
 const { default: ChapterIndex } = await import('@/components/case-study/ChapterIndex');
@@ -64,6 +67,7 @@ beforeEach(() => {
   history.replaceState(null, '', '/projects/theabdullahfolio');
 });
 afterEach(() => {
+  transitioning = false;
   scrollSpy.mockRestore();
   vi.unstubAllGlobals();
   document.body.innerHTML = '';
@@ -241,6 +245,31 @@ describe('hero', () => {
       'https://ma.codes',
     );
     expect(screen.getByRole('link', { name: /^Source on GitHub/ })).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('reveals the hero at once when a link takes focus before the passage lifts', async () => {
+    // The outbound links are real anchors, tabbable while HeroReveal waits
+    // for the Ember Passage (`transitioning: true` holds the gate shut), so
+    // a Tab would land focus on a link at the hidden pose through the links'
+    // entrance delay. Focus anywhere in the hero must open the gate that
+    // frame; under this suite's reduced motion the delays are already zero,
+    // so `shown` is the whole gate.
+    transitioning = true;
+    const { container } = renderWithIntl(
+      <Hero
+        name="theabdullahfolio"
+        eyebrow="Web · 2025"
+        thesis="A personal site built like a product."
+        links={{ demo: 'https://ma.codes', source: 'https://github.com/o/r', private: false }}
+        labels={labels}
+        media={null}
+      />,
+    );
+    const gate = container.querySelector('[class~="contents"]');
+    expect(gate).not.toHaveAttribute('data-cs-revealed');
+
+    await act(async () => screen.getByRole('link', { name: /^Live demo/ }).focus());
+    expect(gate).toHaveAttribute('data-cs-revealed');
   });
 
   it('never links a private repository', () => {

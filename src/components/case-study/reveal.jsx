@@ -141,13 +141,25 @@ export function ChapterReveal({ className, children }) {
  * viewport); it waits for the Ember Passage to lift, so the entrance is not
  * played underneath the overlay (§5). After a direct load there is no
  * passage, and it fires on the first client render after hydration.
+ *
+ * It is a focus gate like ChapterReveal: the hero's outbound links are real
+ * anchors, tabbable while the gate waits for the passage or sits in the
+ * links' entrance delay, so a Tab could land focus on a link still at its
+ * hidden pose. Focus anywhere inside (focusin on the `display: contents`
+ * wrapper, which changes no layout) opens the gate that frame with the
+ * scope's delays collapsed, or settles an entrance already running.
  */
 export function HeroReveal({ children }) {
   const { transitioning } = usePageTransition();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  const revealed = mounted && !transitioning;
+  const { forced, onFocus } = useFocusReveal(revealed);
+  const shown = revealed || forced;
   return (
-    <RevealContext.Provider value={{ shown: mounted && !transitioning, forced: false }}>{children}</RevealContext.Provider>
+    <div onFocus={onFocus} data-cs-revealed={shown ? '' : undefined} className="contents">
+      <RevealContext.Provider value={{ shown, forced }}>{children}</RevealContext.Provider>
+    </div>
   );
 }
 

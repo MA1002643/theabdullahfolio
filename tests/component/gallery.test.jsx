@@ -12,7 +12,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // above the fold (the reader below the gallery). A reader above the gallery
 // sees nothing move and must not be scrolled.
 
-vi.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => false }));
+// Togglable, so the reduced-motion downgrade can be exercised: the component
+// re-renders on the capture listener's setState in the same act(), and this
+// mock hands the new preference to that render.
+let reducedMotion = false;
+vi.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => reducedMotion }));
 vi.mock('@/components/motion/useStaticMotion', () => ({ useStaticMotion: () => false }));
 vi.mock('@/i18n/useDirection', () => ({ useDirection: () => ({ sign: 1 }) }));
 
@@ -37,7 +41,8 @@ const rect = (height, bottom) => ({
 
 let media;
 class FakeMql {
-  constructor() {
+  constructor(query) {
+    this.query = query;
     this.matches = media.matches;
     media.instances.push(this);
     this.listeners = [];
@@ -57,8 +62,9 @@ class FakeMql {
 
 beforeEach(() => {
   rects = new Map();
+  reducedMotion = false;
   media = { matches: false, instances: [] };
-  vi.stubGlobal('matchMedia', () => new FakeMql());
+  vi.stubGlobal('matchMedia', (query) => new FakeMql(query));
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -79,7 +85,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const upgrade = () => act(() => media.instances.at(-1).fire(true));
+// The component registers two queries: the desktop breakpoint and the
+// reduced-motion preference. Address each by its query text.
+const mqlFor = (part) => media.instances.find((i) => i.query.includes(part));
+const upgrade = () => act(() => mqlFor('min-width').fire(true));
 
 describe('gallery desktop upgrade', () => {
   it('renders the native strip first, and only upgrades on the desktop media flip', () => {
@@ -125,8 +134,29 @@ describe('gallery desktop upgrade', () => {
     // The pinned section now stands at 900px, fully scrolled past.
     rects.set('cs-gallery__pinned', rect(900, -1200));
     rects.set('cs-gallery__native', rect(400, -1200));
-    act(() => media.instances.at(-1).fire(false));
+    act(() => mqlFor('min-width').fire(false));
     expect(container.querySelector('.cs-gallery__native')).not.toBeNull();
+    expect(window.scrollBy).toHaveBeenCalledWith(0, 400 - 900);
+  });
+
+  it('compensates the shrink when reduced motion turns on while pinned', () => {
+    // The second downgrade trigger: the preference flips while the reader is
+    // below the pinned gallery. It arrives through its own media query, not
+    // the breakpoint one, so without the dedicated capture listener `swap`
+    // still described the original native strip (height 400), the delta
+    // computed to zero, and the reader lost their place by 500px.
+    const { container } = render(<Gallery items={ITEMS} label="Screens" />);
+    rects.set('cs-gallery__native', rect(400, -1200));
+    rects.set('cs-gallery__pinned', rect(400, -1200));
+    upgrade();
+    window.scrollBy.mockClear();
+    // The pinned section now stands at 900px, fully scrolled past.
+    rects.set('cs-gallery__pinned', rect(900, -1200));
+    rects.set('cs-gallery__native', rect(400, -1200));
+    reducedMotion = true;
+    act(() => mqlFor('prefers-reduced-motion').fire(true));
+    expect(container.querySelector('.cs-gallery__native')).not.toBeNull();
+    expect(window.scrollBy).toHaveBeenCalledTimes(1);
     expect(window.scrollBy).toHaveBeenCalledWith(0, 400 - 900);
   });
 });

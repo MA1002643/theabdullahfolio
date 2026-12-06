@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { m } from 'framer-motion';
-import { useRevealShown } from './reveal';
+import { useRevealForced, useRevealShown } from './reveal';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { wordChunks } from '@/components/ui/textSegments';
 import { wordFill } from '@/lib/fireRamp';
@@ -35,6 +35,9 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? () => {} : useLayoutE
 export default function HeroTitle({ as = 'h1', text, delay = 0, className, id, lang, translate, fire = false }) {
   const Tag = as;
   const shown = useRevealShown();
+  // A focus-opened scope (a Tab reached the hero links early) lands the
+  // title with the rest of the hero, zero duration, like reduced motion.
+  const forced = useRevealForced();
   const reduced = useReducedMotion();
   const chunks = wordChunks(text);
   const wordRefs = useRef([]);
@@ -59,7 +62,7 @@ export default function HeroTitle({ as = 'h1', text, delay = 0, className, id, l
               initial={{ y: '105%' }}
               animate={{ y: shown && lines ? '0%' : '105%' }}
               transition={
-                reduced
+                reduced || forced
                   ? { duration: 0 }
                   : { duration: dur.hero, ease: ease.out, delay: delay + (lines?.[i] ?? 0) * stagger.line }
               }

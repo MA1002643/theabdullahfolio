@@ -30,10 +30,17 @@ import { useDirection } from '@/i18n/useDirection';
 // height lands — in a layout effect, pre-paint — the scroll position is
 // shifted by the same delta whenever the section's end sat above the fold,
 // which is exactly when the shift would have carried the reader's chapter
-// away. The downgrade (a resize back under the breakpoint) compensates the
-// shrink the same way.
+// away. The downgrade compensates the shrink the same way — and a downgrade
+// has TWO triggers, each of which must re-capture the mounted strip's
+// geometry first: a resize back under the breakpoint, and reduced motion
+// turning on while pinned. The second arrives through its own media query,
+// not the breakpoint one, so it gets its own listener below; without it,
+// `swap` still described the original native strip, the delta computed to
+// zero, and a reader below the gallery lost their place when the pinned
+// section collapsed.
 
 const DESKTOP = '(hover: hover) and (pointer: fine) and (min-width: 1024px)';
+const REDUCED = '(prefers-reduced-motion: reduce)';
 
 export default function Gallery({ items, label }) {
   const reduced = useReducedMotion();
@@ -47,17 +54,29 @@ export default function Gallery({ items, label }) {
 
   useEffect(() => {
     const mql = window.matchMedia(DESKTOP);
-    const update = () => {
+    const reducedMql = window.matchMedia(REDUCED);
+    // Reads the CURRENT strip, whichever is mounted, in the same task the
+    // media event fires — before React re-renders on the preference change
+    // (the capture's setState and useReducedMotion's update batch together),
+    // so the swap geometry is always the strip the flip is leaving.
+    const capture = () => {
       const el = rootRef.current;
       if (el) {
         const rect = el.getBoundingClientRect();
         setSwap({ height: rect.height, bottom: rect.bottom });
       }
+    };
+    const update = () => {
+      capture();
       setDesktop(mql.matches);
     };
     update();
     mql.addEventListener?.('change', update);
-    return () => mql.removeEventListener?.('change', update);
+    reducedMql.addEventListener?.('change', capture);
+    return () => {
+      mql.removeEventListener?.('change', update);
+      reducedMql.removeEventListener?.('change', capture);
+    };
   }, []);
 
   const pinned = desktop && !reduced && !isStatic;
