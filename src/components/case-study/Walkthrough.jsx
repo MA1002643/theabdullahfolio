@@ -13,11 +13,18 @@ import { Rise } from './reveal';
 // crossing the middle of the viewport owns the panel. Grid order alone puts
 // the panel on the left under right to left, with no extra rule.
 //
-// The panel holds every step's image at once and switches which one is shown
-// with `animate` bound to the active index: a crossfade plus a clip opening
-// from the top. Nothing mounts or unmounts on a step change, so an image
-// that has loaded never reloads, and in static mode (features never arrived)
-// the active image is still recomputed from props on every render.
+// The panel switches which slide is shown with `animate` bound to the active
+// index: a crossfade plus a clip opening from the top. Slides mount as they
+// are needed — the active step's and, as a warm-up, the next step's — and a
+// slide once mounted stays mounted, so an image that has loaded never
+// reloads. Mounting is the download gate: the frame is sticky and inactive
+// slides are hidden only by opacity and clipping, neither of which stops an
+// intersection, so native lazy loading would fetch every mounted slide the
+// moment the panel nears the viewport. In static mode (features never
+// arrived) a slide mounted later still renders at its `animate` target,
+// recomputed from props on every render; a slide that mounts already active
+// also starts `initial` at SHOWN, so it is visible even while the features
+// chunk is late.
 //
 // On a narrow screen, and under reduced motion at any width, the panel is
 // hidden by CSS and each step shows its own image inline above its text
@@ -28,6 +35,9 @@ const HIDDEN = { opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' };
 
 export default function Walkthrough({ steps, counters }) {
   const [active, setActive] = useState(0);
+  // Panel slides whose image may download: visited steps plus one warmed
+  // ahead. Grows only — a visited slide keeps its mount so it never reloads.
+  const [mounted, setMounted] = useState(() => new Set(steps.length > 1 ? [0, 1] : [0]));
   const stepRefs = useRef([]);
   const reduced = useReducedMotion();
 
@@ -41,7 +51,17 @@ export default function Walkthrough({ steps, counters }) {
       elements: () => stepRefs.current,
       onEntries: (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) setActive(Number(entry.target.dataset.step));
+          if (!entry.isIntersecting) continue;
+          const index = Number(entry.target.dataset.step);
+          setActive(index);
+          setMounted((prev) => {
+            const last = Math.min(index + 1, steps.length - 1);
+            if (prev.has(index) && prev.has(last)) return prev;
+            const next = new Set(prev);
+            next.add(index);
+            next.add(last);
+            return next;
+          });
         }
       },
       top: 0.5,
@@ -88,11 +108,11 @@ export default function Walkthrough({ steps, counters }) {
       <div className="cs-walk__panel" aria-hidden="true">
         <div className="cs-walk__frame">
           {steps.map((step, i) =>
-            step.media ? (
+            step.media && mounted.has(i) ? (
               <m.div
                 key={step.id}
                 className="cs-walk__slide"
-                initial={i === 0 ? SHOWN : HIDDEN}
+                initial={i === active ? SHOWN : HIDDEN}
                 animate={i === active ? SHOWN : HIDDEN}
                 transition={transition}
               >

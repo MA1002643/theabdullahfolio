@@ -324,6 +324,21 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 | **Test-plan check** | **Component**: **new** `paletteSiteCopy.test.jsx` (a failed fetch is retried on the next open — fails on the old hook; loaded copy is never re-fetched); `factsPlate.test.jsx` pins the `<time>` wrapper. **E2E**: the fit check asserts the palette dialog before its rows. Two rows in the defects table. Run: `paletteSiteCopy`, `factsPlate`, `caseStudy`, `motionStaticFallback` — 39/39; the pseudo gate re-run locally against a pseudo build for `/en-XA/projects/afaaqx`. |
 | **Docs** | Decision-record check: `docs/seo.md` describes none of the three mechanisms, so no revision; `docs/testing.md` gains the two defect rows, `npm run notes:translate` run over the changed block. |
 
+#### The walkthrough panel stops downloading every screenshot at once
+
+| | |
+|:--|:--|
+| **Ref** | [#31](https://github.com/MA1002643/theabdullahfolio/issues/31) follow-up: the pinned walkthrough's sticky panel mounted every step's screenshot up front, with inactive slides hidden only by opacity and clipping — neither stops an intersection, so native lazy loading fetched the entire walkthrough the moment the chapter approached. |
+| **Files** | **changed** `src/components/case-study/Walkthrough.jsx` (slides mount as needed), `tests/component/walkthrough.test.jsx` (+3 cases), `docs/testing.md` (one defect row), `tests/vitest-cases.json` (`npm run test:count`). |
+| **Changed** | The mount is now the download gate: a slide mounts when its step is visited, plus one warmed ahead so the next screenshot is in flight before its crossfade, and a visited slide keeps its mount — its image never reloads and framer's crossfade keys stay stable. The `initial` pose follows the active step at mount time, so a slide that mounts already active (a scrollbar jump past the warm-up) is visible even while the LazyMotion features chunk is late. The inline images (narrow screens, reduced motion) are untouched: they sit in normal flow, where native lazy loading genuinely defers them. |
+| **i18n check** | No visitor-facing text: a mount gate on an `aria-hidden` panel. |
+| **Lazy-loading check** | This is the lazy-loading fix: the panel's downloads now track the visit (first slide + one warm at approach, then one per step advanced) instead of the whole set at once. Nothing above the fold changed; the LCP strategy is untouched. |
+| **LazyMotion check** | Slides now mount conditionally, but only ever enter — retention means no exit — so no `AnimatePresence` is needed, and a plain `m.div` mounted later renders at its `animate` target in static mode; the already-active mount case starts `initial` shown for the late-features window. |
+| **Privacy check** | Nothing to change: no new storage, cookie, processor or server-side data. |
+| **Palette check** | Nothing to add: no new page, landmark or action. |
+| **Test-plan check** | **Component**: `walkthrough.test.jsx` gains three cases — initial mounts are the first slide plus the warm-up only (the third screenshot's URL is absent), an activation mounts the next slide and scrolling back retains every visited one, and the warm-up clamps on a one-step walkthrough. One row in the defects table. Run: 6/6. |
+| **Docs** | Decision-record check: `docs/seo.md` §22 states neither the panel's mount strategy nor its download behaviour, so no revision; `docs/testing.md` gains the defect row. |
+
 #### Engineering notes in all twenty languages, every line of them
 
 | | |

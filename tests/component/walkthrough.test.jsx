@@ -99,4 +99,42 @@ describe('walkthrough scroll spy', () => {
     expect(steps[0]).not.toHaveAttribute('data-active');
     expect(container.querySelector('.cs-walk__count')).toHaveTextContent('02 / 03');
   });
+
+  // The panel's frame is sticky and inactive slides are hidden only by
+  // opacity and clipping, which never stops an intersection: a mounted
+  // slide's image downloads as soon as the panel nears the viewport. So the
+  // mount itself is the download gate — a slide mounts when its step is
+  // visited (plus one warmed ahead), and a visited slide stays mounted so
+  // its image never reloads.
+  it('mounts only the first slide and the warmed next, not the whole walkthrough', () => {
+    const { container } = render(<Walkthrough steps={STEPS} counters={COUNTERS} />);
+    const slides = container.querySelectorAll('.cs-walk__slide');
+    expect(slides).toHaveLength(2);
+    const sources = [...container.querySelectorAll('.cs-walk__slide img')].map((img) =>
+      decodeURIComponent(img.getAttribute('src')),
+    );
+    expect(sources.some((src) => src.includes('/x/1.webp'))).toBe(true);
+    expect(sources.some((src) => src.includes('/x/3.webp'))).toBe(false);
+  });
+
+  it('mounts the next slide when a step activates, and retains visited slides', () => {
+    const { container } = render(<Walkthrough steps={STEPS} counters={COUNTERS} />);
+    const steps = container.querySelectorAll('.cs-walk__step');
+    act(() => {
+      stepSpy().callback([{ target: steps[1], isIntersecting: true }]);
+    });
+    expect(container.querySelectorAll('.cs-walk__slide')).toHaveLength(3);
+    // Scrolling back up unmounts nothing: the images keep their mounts.
+    act(() => {
+      stepSpy().callback([{ target: steps[0], isIntersecting: true }]);
+    });
+    expect(container.querySelectorAll('.cs-walk__slide')).toHaveLength(3);
+  });
+
+  it('clamps the warm-up at the last step', () => {
+    const { container } = render(
+      <Walkthrough steps={STEPS.slice(0, 1)} counters={COUNTERS.slice(0, 1)} />,
+    );
+    expect(container.querySelectorAll('.cs-walk__slide')).toHaveLength(1);
+  });
 });
