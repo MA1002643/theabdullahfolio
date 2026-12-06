@@ -6,7 +6,7 @@ import { m } from 'framer-motion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { dur, ease } from '@/lib/motion/caseStudy';
 import { observeReadingBand } from './readingBand';
-import { Rise } from './reveal';
+import { ClipMedia, Rise } from './reveal';
 
 // M5: pinned walkthrough (issue #31). On a wide screen a sticky media panel
 // sits at the reading END, and the steps scroll past at the start; the step
@@ -83,16 +83,21 @@ export default function Walkthrough({ steps, counters }) {
             className="cs-walk__step"
           >
             {step.media ? (
-              <div className="cs-walk__inline">
+              // M9: the inline image opens from its reading-start edge while
+              // the picture settles from 1.08 to 1 (ClipMedia). The bordered
+              // box stays the observed OUTER element; the animated clip lives
+              // inside it. The box's own `overflow: clip` + radius round the
+              // corners, so the image needs no radius of its own.
+              <ClipMedia className="cs-walk__inline">
                 <Image
                   src={step.media.src}
                   alt={step.media.alt}
                   width={1440}
                   height={900}
                   sizes="(min-width: 1024px) 60vw, 100vw"
-                  className="h-auto w-full rounded-xl"
+                  className="h-auto w-full"
                 />
-              </div>
+              </ClipMedia>
             ) : null}
             <Rise order={0}>
               <p className="cs-eyebrow" aria-hidden="true">
@@ -106,7 +111,14 @@ export default function Walkthrough({ steps, counters }) {
       </ol>
 
       <div className="cs-walk__panel" aria-hidden="true">
-        <div className="cs-walk__frame">
+        {/* M9 again: the frame — the walkthrough's media on a wide screen —
+            opens from its reading-start edge with the 1.08 settle when it
+            first scrolls in. The slides' own clip+fade is the SWITCH between
+            steps, not the entrance, so the two compose: ClipMedia plays once
+            around the whole plate, the crossfade keeps running inside it.
+            (The scale wrapper is a containing block, so the absolute slides
+            anchor to it; it fills the frame, so their inset is unchanged.) */}
+        <ClipMedia className="cs-walk__frame">
           {steps.map((step, i) =>
             step.media && mounted.has(i) ? (
               <m.div
@@ -130,7 +142,7 @@ export default function Walkthrough({ steps, counters }) {
           <p className="cs-walk__count">
             {counters[active]}
           </p>
-        </div>
+        </ClipMedia>
       </div>
     </div>
   );

@@ -139,6 +139,24 @@ describe('gallery desktop upgrade', () => {
     expect(window.scrollBy).toHaveBeenCalledWith(0, 400 - 900);
   });
 
+  // M9: every screen opens through the clip reveal, in whichever strip is
+  // mounted — the clip lives INSIDE the bordered media box, which stays the
+  // observed outer element (a zero-area clip-path target never intersects).
+  it('wraps each screen in the M9 clip reveal, in both strips', () => {
+    const { container } = render(<Gallery items={ITEMS} label="Screens" />);
+    const clipped = () =>
+      [...container.querySelectorAll('.cs-gallery__media')].every(
+        (box) => box.querySelector('[data-cs-clip] img') !== null,
+      );
+    expect(container.querySelectorAll('.cs-gallery__media')).toHaveLength(ITEMS.length);
+    expect(clipped()).toBe(true);
+    rects.set('cs-gallery__native', rect(400, -1200));
+    rects.set('cs-gallery__pinned', rect(400, -1200));
+    upgrade();
+    expect(container.querySelector('.cs-gallery__pinned')).not.toBeNull();
+    expect(clipped()).toBe(true);
+  });
+
   it('compensates the shrink when reduced motion turns on while pinned', () => {
     // The second downgrade trigger: the preference flips while the reader is
     // below the pinned gallery. It arrives through its own media query, not

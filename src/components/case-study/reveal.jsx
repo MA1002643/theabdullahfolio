@@ -7,6 +7,7 @@ import { usePageTransition } from '@/components/pageTransition/PageTransitionPro
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useDirection } from '@/i18n/useDirection';
 import { distance, dur, ease, riseTransition } from '@/lib/motion/caseStudy';
+import { observeReadingBand } from './readingBand';
 
 // The case study's entrance primitives (issue #31, M3 + M9).
 //
@@ -37,12 +38,19 @@ export const useRevealForced = () => useContext(RevealContext).forced;
 /**
  * True once `ref` first enters the viewport, then latched.
  *
- * An IntersectionObserver with `threshold: 0` and a −12 % bottom margin, not
- * a fraction of the element: a chapter taller than a phone viewport can never
- * show 30 % of itself at once, so a fractional threshold would never fire
- * there (the /uses Stack plate defect). The observed node is always the OUTER
- * wrapper; anything clipped to zero area lives inside it, because an observer
- * target that starts with a zero-area clip-path never intersects in Chromium.
+ * An IntersectionObserver with `threshold: 0` and a bottom margin of 12 % of
+ * the viewport HEIGHT, not a fraction of the element: a chapter taller than a
+ * phone viewport can never show 30 % of itself at once, so a fractional
+ * threshold would never fire there (the /uses Stack plate defect). The margin
+ * goes through the reading-band helper, never a `-12%` literal: rootMargin
+ * percentages resolve against the root's WIDTH on every side, so on a short,
+ * wide viewport (1600×180) `-12%` is -192px of a 180px viewport — the band
+ * has no height, nothing ever intersects, and the chapters stay hidden
+ * (readingBand.js, defects table). The helper computes the margin in px and
+ * rebuilds the observer when a resize changes it. The observed node is always
+ * the OUTER wrapper; anything clipped to zero area lives inside it, because an
+ * observer target that starts with a zero-area clip-path never intersects in
+ * Chromium.
  */
 export function useEnteredView(ref) {
   const [entered, setEntered] = useState(false);
@@ -53,17 +61,14 @@ export function useEnteredView(ref) {
       setEntered(true);
       return undefined;
     }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setEntered(true);
-          io.disconnect();
-        }
+    return observeReadingBand({
+      elements: () => [el],
+      onEntries: (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setEntered(true);
       },
-      { rootMargin: '0px 0px -12% 0px', threshold: 0 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
+      top: 0,
+      bottom: 0.12,
+    });
   }, [ref, entered]);
   return entered;
 }

@@ -2096,6 +2096,50 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 
 ### Fixed
 
+#### Case study: the reading-progress hairline, required by #31, was never built · 2026-12-06
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31): the issue requires a document-scroll reading-progress hairline; the page mounted only the chapter index. |
+| **Fix** | **`.cs-progress`**: a fixed 2px rail across the top of every `/projects/[id]` page that fills with the document's scroll, driven entirely by CSS scroll-timeline (`animation-timeline: scroll(root block)`) — one `aria-hidden` element, no script, no scroll listener. Same construction and safety argument as the /cv reading rail: the zero state (`scaleX(0)`) lives in the base rule and the fill animation exists only inside the `@supports (animation-timeline: scroll())` + `prefers-reduced-motion: no-preference` guards, so an engine without scroll-timeline (Firefox, Safari before 26) and a reduced-motion reader get no bar at all — hidden where unsupported, by construction. Fills from the start (right) edge under RTL (`:dir(rtl)`). The gradient is the page's own ember→amber ramp. |
+| **Tests** | Test-plan check: `tests/e2e/case-study.spec.js` asserts both engine branches — scaleX tracks the document scroll where `CSS.supports('animation-timeline: scroll()')`, and stays exactly 0 where it does not — so the case is meaningful on Firefox precisely because it lacks the feature. |
+| **Lazy-loading / LazyMotion checks** | Nothing to defer, no framer features: the bar is one element and a compositor-driven CSS animation. |
+| **Privacy / palette / i18n checks** | Nothing to change: decorative, no text, no data. |
+| **Files** | `src/components/case-study/CaseStudy.jsx`, `src/app/globals.css`, `tests/e2e/case-study.spec.js` |
+
+#### Case study: the M9 media reveal existed but nothing used it · 2026-12-06
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31): media must open from its reading-start edge while the inner image settles from 1.08× to 1×. |
+| **Cause** | `ClipMedia` (the M9 primitive in `reveal.jsx`) was defined and never imported: the walkthrough's inline images, the sticky walkthrough panel and the gallery's screens all rendered bare. The panel's slide clip resembles the reveal but is the step SWITCH (crossfade + top clip) and provides no inner-image scaling. |
+| **Fix** | `ClipMedia` now wraps all three surfaces: the walkthrough's inline images and each gallery figure's media (inside the bordered box, which stays the observed outer element — a zero-area clip-path target never intersects), and the walkthrough panel's frame, where the entrance clip plays once around the whole plate while the slides' switch crossfade keeps running inside it (the scale wrapper is a containing block, so the absolute slides anchor to it unchanged). The clip opens from the reading-start edge in both directions (`inset` closed at the end edge, mirrored under RTL), collapses under reduced motion and a keyboard-forced scope, and is undone for no-JS readers by the existing `[data-cs-clip]` noscript rule. |
+| **Tests** | Test-plan check: **new** `tests/component/clipMedia.test.jsx` (closed pose at the reading-start edge, RTL mirror, the 1.08 hold, open-on-entry); `walkthrough.test.jsx` and `gallery.test.jsx` fail if any surface drops its clip; the RTL e2e case reads the mirrored closed pose on `/ar`. Defects-table row in `docs/testing.md`. |
+| **Lazy-loading check** | Nothing changes about downloads: the images keep their loading attributes; the clip is visual only. |
+| **i18n / privacy / palette checks** | Nothing to change: no text, no data, no commands. |
+| **Files** | `src/components/case-study/Walkthrough.jsx`, `src/components/case-study/Gallery.jsx`, `tests/component/clipMedia.test.jsx`, `tests/component/walkthrough.test.jsx`, `tests/component/gallery.test.jsx`, `tests/e2e/rtl.spec.js`, `docs/testing.md` |
+
+#### Case study: the entrance observer carved no band on short, wide viewports · 2026-12-06
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31), completing the reading-band fix of 2026-12-05. |
+| **Cause** | That fix corrected the two scroll SPIES but left the ENTRANCE observer — `useEnteredView`, the gate behind every chapter reveal, note card, count figure, the index rail and now the media clips — on a literal `-12%` bottom rootMargin. rootMargin percentages resolve against the root's WIDTH on every side, so a short, wide viewport (1600×180) subtracts 192px from a 180px height: the band has no height, nothing ever intersects, chapters stay hidden and an off-screen outcome figure holds at zero for the whole visit. |
+| **Fix** | `useEnteredView` routes through the same `observeReadingBand` helper (top 0, bottom 0.12): margins in pixels of the viewport HEIGHT, the observer rebuilt whenever a resize changes them, and nothing rebuilt on a width-only resize. One latched hook, so every consumer is fixed at once. |
+| **Tests** | Test-plan check: `clipMedia.test.jsx` pins the px margin, the positive band at 1600×180, the height-change rebuild and the width-only no-op. Defects-table row in `docs/testing.md`. |
+| **Privacy / i18n / lazy-loading / LazyMotion / palette checks** | Nothing to change. |
+| **Files** | `src/components/case-study/reveal.jsx`, `tests/component/clipMedia.test.jsx`, `docs/testing.md` |
+
+#### Case study: no browser test took the integrated journey · 2026-12-06
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31): the issue requires an integrated journey through the chapter index and the project hand-off, and an RTL walkthrough/gallery case. |
+| **Cause** | The component suite drove each part in isolation (stubbed observers, mocked scroll), so nothing proved the parts compose in a real engine — a jump writing the hash, moving focus AND updating the index's current row, then the sibling hand-off — and no browser test visited a case study under RTL at all. |
+| **Fix** | **new** `tests/e2e/case-study.spec.js`, tagged `@cross-browser` (Chromium, WebKit, Firefox, Pixel 7, iPhone 14): the desktop rail journey at a pinned 1280×900 (fragment written, heading focused, `aria-current` following jumps in both directions, then Enter through the sr-only sibling navigation onto the next project's own case study), the phone index sheet at 390×844 (pill opens the modal sheet; a jump closes it, writes the hash, focuses the heading, updates the pill), and the reading-progress hairline's two engine branches. `tests/e2e/rtl.spec.js` gains a full-motion `/ar/projects/theabdullahfolio` case: the walkthrough panel at the reading end (left), the gallery running right to left, and the media clip closed at the mirrored edge. |
+| **Tests** | This change *is* tests; `npm run test:count` regenerated the published counts. Defects-table row in `docs/testing.md`. |
+| **Files** | `tests/e2e/case-study.spec.js`, `tests/e2e/rtl.spec.js`, `docs/testing.md`, `tests/browser-cases.json` |
+
 #### Case study: the short-form comment in `data.js` still promised a "next project" chapter · 2026-12-06
 
 | | |

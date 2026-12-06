@@ -13,6 +13,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // height (readingBand.js) and rebuild them when the height changes.
 
 vi.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
+// ClipMedia (the M9 media reveal, now wrapping the inline images and the
+// panel frame) reads the locale's direction; this suite renders outside an
+// intl provider.
+vi.mock('@/i18n/useDirection', () => ({ useDirection: () => ({ dir: 'ltr', isRtl: false, sign: 1 }) }));
 
 const { default: Walkthrough } = await import('@/components/case-study/Walkthrough');
 
@@ -129,6 +133,18 @@ describe('walkthrough scroll spy', () => {
       stepSpy().callback([{ target: steps[0], isIntersecting: true }]);
     });
     expect(container.querySelectorAll('.cs-walk__slide')).toHaveLength(3);
+  });
+
+  // M9: both faces of the walkthrough's media carry the clip reveal — the
+  // inline image (narrow screens, reduced motion) and the sticky panel's
+  // frame (wide screens). The slides' own clip+fade is the step SWITCH, not
+  // the entrance, so the slides must sit INSIDE the frame's clip.
+  it('wraps the inline media and the panel frame in the M9 clip reveal', () => {
+    const { container } = render(<Walkthrough steps={STEPS} counters={COUNTERS} />);
+    expect(container.querySelector('.cs-walk__inline [data-cs-clip]')).not.toBeNull();
+    expect(container.querySelector('.cs-walk__inline [data-cs-clip] img')).not.toBeNull();
+    expect(container.querySelector('.cs-walk__frame [data-cs-clip]')).not.toBeNull();
+    expect(container.querySelector('.cs-walk__frame [data-cs-clip] .cs-walk__slide')).not.toBeNull();
   });
 
   it('clamps the warm-up at the last step', () => {

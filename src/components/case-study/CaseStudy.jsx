@@ -221,6 +221,17 @@ export default async function CaseStudy({ project, locale }) {
         {t('index.skip')}
       </a>
 
+      {/* The reading-progress hairline (issue #31): a fixed 2px rail that
+          fills with the DOCUMENT's scroll, driven entirely by CSS
+          scroll-timeline (`.cs-progress` in globals.css) — one element, no
+          script, no scroll listener. Its zero state lives in the base rule
+          (scaleX 0), so an engine without scroll-timeline, and a reader with
+          reduced motion, simply never see it: for an ornament "never drawn"
+          is the correct fallback (the /cv rail set the pattern). Decorative,
+          hence aria-hidden; the chapter index is the navigable account of
+          where the reader is. */}
+      <div aria-hidden="true" className="cs-progress" />
+
       <Hero
         name={project.name}
         eyebrow={

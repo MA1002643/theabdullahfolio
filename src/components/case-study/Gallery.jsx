@@ -6,6 +6,7 @@ import { m, useScroll, useTransform } from 'framer-motion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useStaticMotion } from '@/components/motion/useStaticMotion';
 import { useDirection } from '@/i18n/useDirection';
+import { ClipMedia } from './reveal';
 
 // M6: the gallery strip (issue #31).
 //
@@ -114,7 +115,11 @@ function Figure({ item, onFocus, focusable }) {
     // strip. The native strip leaves this off (the region itself is focusable).
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard path through a scroll-driven strip
     <figure className="cs-gallery__item" tabIndex={focusable ? 0 : undefined} onFocus={onFocus}>
-      <div className="cs-gallery__media">
+      {/* M9: each screen opens from its reading-start edge while the image
+          settles from 1.08 to 1 (ClipMedia). The bordered box is the observed
+          OUTER element; horizontal visibility counts too, so a slide off the
+          strip's far end reveals as scrolling brings it in. */}
+      <ClipMedia className="cs-gallery__media">
         <Image
           src={item.src}
           alt={item.alt}
@@ -123,7 +128,7 @@ function Figure({ item, onFocus, focusable }) {
           sizes="(min-width: 1024px) 50vw, 85vw"
           className="h-full w-full object-cover object-top"
         />
-      </div>
+      </ClipMedia>
       {item.caption ? <figcaption className="cs-gallery__caption">{item.caption}</figcaption> : null}
     </figure>
   );

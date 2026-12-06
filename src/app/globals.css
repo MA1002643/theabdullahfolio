@@ -9398,6 +9398,54 @@ li:has(.journey-lift :focus-visible) .journey-connector {
   color: var(--cs-body);
 }
 
+/* ── Reading progress (issue #31) ─────────────────────────────────────────
+   The document-scroll hairline: a fixed 2px rail across the top that fills as
+   the case study is read. Same construction as the /cv reading rail, and the
+   same safety argument: the zero state (scaleX 0) lives in the base rule, so
+   a browser without scroll-timeline, and a reader with reduced motion, get no
+   bar at all — for an ornament "never drawn" is the correct fallback, never a
+   defect. The gradient is the page's own ember→amber ramp. */
+.cs-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 60;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #ff6d05 0%, #ffaa2a 55%, #ffd27d 100%);
+  pointer-events: none;
+}
+
+/* RTL: the rail fills from the start (right) edge. */
+.cs-progress:dir(rtl) {
+  transform-origin: 100% 50%;
+  background: linear-gradient(270deg, #ff6d05 0%, #ffaa2a 55%, #ffd27d 100%);
+}
+
+@keyframes cs-progress-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* `scroll(root block)`, not `view()`: the bar is `position: fixed` and never
+   moves through any scrollport, so a view() timeline on it would sit at a
+   constant progress forever. NOTE the declaration order — the `animation`
+   shorthand resets `animation-timeline` to `auto`, so the timeline MUST come
+   after it or the bar silently falls back to a time-based animation that runs
+   once on load (the /cv rail documents the same trap). */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cs-progress {
+      animation: cs-progress-draw linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
 /* ── The route's ground (Backdrop.jsx) ───────────────────────────────────── */
 .cs-backdrop {
   position: fixed;
