@@ -47,17 +47,29 @@ export function usePaletteSiteCopy(locale, eager = false, load = loadPaletteSite
   // is evicted from the memo map, so re-running here retries it. Without that,
   // one bad fetch left the palette without its sitewide commands for the whole
   // visit (the deferred-dialogs lesson; burn-in caught the fit-check row absent
-  // through a full 60 s open, 2026-11-24). Once the copy is loaded the guard
-  // short-circuits, so an open never re-fetches what it already has.
+  // through a full 60 s open, 2026-11-24). Only the REQUESTED catalogue ends
+  // the retries: a stored English fallback keeps the palette worded while the
+  // guard stays open, so a later open retries the locale's own chunk — stored
+  // under the requested locale with no marker, the fallback once ended the
+  // retries too and held the visit in English. A repeated fallback re-stores
+  // the same memoised messages, and the functional set keeps the previous
+  // object then, so the state settles instead of looping through the effect.
   useEffect(() => {
-    if (!wanted || copy?.locale === locale) return undefined;
+    if (!wanted || (copy?.locale === locale && !copy.fallback)) return undefined;
     let cancelled = false;
     load(locale)
       .then((messages) =>
-        messages || locale === DEFAULT_LOCALE ? messages : load(DEFAULT_LOCALE),
+        messages || locale === DEFAULT_LOCALE
+          ? { messages, fallback: false }
+          : load(DEFAULT_LOCALE).then((fb) => ({ messages: fb, fallback: true })),
       )
-      .then((messages) => {
-        if (!cancelled && messages) setCopy({ locale, messages });
+      .then(({ messages, fallback }) => {
+        if (cancelled || !messages) return;
+        setCopy((prev) =>
+          prev?.locale === locale && prev.fallback === fallback && prev.messages === messages
+            ? prev
+            : { locale, messages, fallback },
+        );
       });
     return () => {
       cancelled = true;

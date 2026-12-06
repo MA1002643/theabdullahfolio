@@ -48,4 +48,58 @@ describe('usePaletteSiteCopy', () => {
     await act(async () => {});
     expect(load).toHaveBeenCalledTimes(1);
   });
+
+  // A failed locale chunk falls back to English, and the old hook stored that
+  // fallback as `{ locale, messages }` — indistinguishable from the real
+  // catalogue, so the guard short-circuited every later open and the palette
+  // stayed English for the visit. The fallback must keep the palette worded
+  // while a later open retries the locale's own chunk.
+  it('shows the English fallback but retries the locale chunk on a later open', async () => {
+    const DE = { actions: { section: 'Website' } };
+    const load = vi.fn((locale) =>
+      Promise.resolve(
+        locale === 'en' ? MESSAGES : load.mock.calls.filter(([l]) => l === 'de').length > 2 ? DE : null,
+      ),
+    );
+    const { result, rerender } = renderHook(({ open }) => usePaletteSiteCopy('de', open, load), {
+      initialProps: { open: true },
+    });
+    await act(async () => {});
+    // The fallback words the palette at once…
+    expect(result.current).not.toBeNull();
+    expect(result.current('actions.section')).toBe('Site');
+
+    rerender({ open: false });
+    rerender({ open: true }); // …and a later open retries German
+    await act(async () => {});
+    expect(result.current('actions.section')).toBe('Website');
+  });
+
+  it('settles on a repeated fallback instead of looping the effect', async () => {
+    const load = vi.fn((locale) => Promise.resolve(locale === 'en' ? MESSAGES : null));
+    const { result } = renderHook(() => usePaletteSiteCopy('de', true, load));
+    await act(async () => {});
+    await act(async () => {});
+    expect(result.current('actions.section')).toBe('Site');
+    // Bounded attempts: the initial run plus the one re-run the stored
+    // fallback triggers — never an unbounded effect loop.
+    const deCalls = load.mock.calls.filter(([l]) => l === 'de').length;
+    expect(deCalls).toBeLessThanOrEqual(2);
+  });
+
+  it('stops retrying once the locale catalogue has loaded', async () => {
+    const DE = { actions: { section: 'Website' } };
+    const load = vi.fn((locale) => Promise.resolve(locale === 'de' ? DE : MESSAGES));
+    const { result, rerender } = renderHook(({ open }) => usePaletteSiteCopy('de', open, load), {
+      initialProps: { open: true },
+    });
+    await act(async () => {});
+    expect(result.current('actions.section')).toBe('Website');
+    const calls = load.mock.calls.length;
+
+    rerender({ open: false });
+    rerender({ open: true });
+    await act(async () => {});
+    expect(load.mock.calls.length).toBe(calls);
+  });
 });

@@ -324,6 +324,21 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 | **Test-plan check** | **Component**: **new** `paletteSiteCopy.test.jsx` (a failed fetch is retried on the next open — fails on the old hook; loaded copy is never re-fetched); `factsPlate.test.jsx` pins the `<time>` wrapper. **E2E**: the fit check asserts the palette dialog before its rows. Two rows in the defects table. Run: `paletteSiteCopy`, `factsPlate`, `caseStudy`, `motionStaticFallback` — 39/39; the pseudo gate re-run locally against a pseudo build for `/en-XA/projects/afaaqx`. |
 | **Docs** | Decision-record check: `docs/seo.md` describes none of the three mechanisms, so no revision; `docs/testing.md` gains the two defect rows, `npm run notes:translate` run over the changed block. |
 
+#### The ⌘K copy's English fallback no longer locks the visit out of its locale
+
+| | |
+|:--|:--|
+| **Ref** | [#41](https://github.com/MA1002643/theabdullahfolio/issues/41) follow-up to the 2026-11-24 retry fix: when a locale's `PaletteSite` chunk failed but the English fallback loaded, the hook stored the fallback as `{ locale, messages }` — indistinguishable from the real catalogue — so the guard short-circuited every later open and the palette stayed English for the visit. |
+| **Files** | **changed** `src/components/commandPalette/usePaletteSiteCopy.js` (the stored copy carries a `fallback` marker), `tests/component/paletteSiteCopy.test.jsx` (+3 cases), `docs/testing.md` (one defect row), `tests/vitest-cases.json` (`npm run test:count`). |
+| **Fixed** | Only the requested catalogue closes the retry guard now: the English fallback still words the palette at once, and each later open retries the locale's own chunk (the loader already evicts a failure from its memo map). A repeated fallback re-stores the same memoised messages and the functional set keeps the previous object, so the effect settles after a bounded number of attempts per open instead of looping. |
+| **i18n check** | This is the i18n fix: the visitor's own locale now arrives on the first open after the hiccup clears, instead of never. No new keys. |
+| **Lazy-loading check** | Nothing new to defer: the copy stays a fetched-on-idle/open chunk; retries only re-ask for what already failed, and loaded copy is never re-fetched. |
+| **LazyMotion check** | No animation added: the hook touches no motion. |
+| **Privacy check** | Nothing to change: no new storage, cookie, processor or server-side data. |
+| **Palette check** | Nothing to add, one behaviour repaired: the sitewide commands speak the visitor's locale once its chunk recovers, instead of English for the visit. |
+| **Test-plan check** | **Component**: `paletteSiteCopy.test.jsx` gains three cases — the fallback words the palette and a later open's retry replaces it with the locale catalogue (fails on the old hook), a repeated fallback settles within bounded attempts rather than looping the effect, and a loaded locale catalogue is never re-fetched. One row in the defects table. Run: 5/5, plus `SitePalette.test.jsx` 21/21. |
+| **Docs** | Decision-record check: `docs/seo.md` does not describe the copy loader's fallback mechanics, so no revision; `docs/testing.md` gains the defect row, `npm run notes:translate` run over the changed block. |
+
 #### The walkthrough panel stops downloading every screenshot at once
 
 | | |
