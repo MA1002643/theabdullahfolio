@@ -249,6 +249,15 @@ keep their visible words first, sit in a landmark named for the project, and
 a private repository gets neither a link nor an empty landmark. The page's
 ⌘K commands jump in page order, skip a source command that would duplicate
 the sitewide "View source", and share no id with any sitewide command.
+`countFigure.test.jsx` pins the outcomes chapter's count-up (#31, M8) with a
+hand-driven observer and rAF queue: the final value is always in the DOM
+(sr-only, including mid-tween and on the server) while only the aria-hidden
+digits animate; an off-screen figure rewinds to zero and counts up in the
+locale's own `Intl` format on first entry, once; a figure already on screen at
+mount, or a reduced-motion visitor (either the hook at entry or the media
+query at mount), never sees the rewind; and a cleanup that interrupts the
+tween — unmount, or a mid-flight locale change — cancels the pending frame,
+with the rerun replaying to the end in the new locale.
 `arcSweepDelayedFeatures.test.jsx` plays the `/about` arcs before the
 features land, against the real `m`, and keeps the old `useAnimation` shape
 as a case that pins the defect (its controls are lost).

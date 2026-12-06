@@ -2096,6 +2096,17 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 
 ### Fixed
 
+#### Case study: the count-up figure had no component coverage · 2026-12-06
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31) (M8, the outcomes chapter's `CountFigure`). |
+| **Cause** | The neighbouring case-study entrances each carry a dedicated suite (`clipMedia`, `factsPlate`, `chapterHeading`, `heroMediaSettle`…), but nothing pinned the count-up's contract: the off-screen rewind-and-arm, the reduced-motion branches (the hook at entry AND the direct media query at mount), the interrupted-frame cleanup, or the promise its own comment makes — the FINAL value stays in the DOM for screen readers while only the aria-hidden visual digits animate. Any of those could regress with CI green. |
+| **Fix** | **new** `tests/component/countFigure.test.jsx`, driving the real component through a hand-driven IntersectionObserver and a manual rAF queue (ids honoured by `cancelAnimationFrame`, timestamps passed by hand, so the tween is deterministic — the component writes `textContent` per frame, never React state). Nine cases: the server renders the final value twice (readable sr-only + aria-hidden `tabular-nums` digits); an off-screen mount rewinds only the visual digits to zero while the sr-only copy keeps the value, mid-tween included; entry counts up through the locale's own `Intl` grouping (`1,050` at the eased midpoint) and lands exactly once, never replaying on a second entry report; a figure already on screen at mount is never rewound and schedules no tween; both reduced-motion paths show the value at once with no frame scheduled; unmount mid-tween cancels the pending frame; and a mid-flight locale change cancels, rearms and replays to the end in the new locale's format (`1.200` in `de`). |
+| **Tests** | This change *is* tests; `npm run test:count` regenerated the published counts, and the component-layer prose in `docs/testing.md` now describes the suite. |
+| **Privacy / i18n / lazy-loading / LazyMotion / palette checks** | Nothing to change: tests and docs only, no visitor-facing code. |
+| **Files** | **new** `tests/component/countFigure.test.jsx`; **changed** `docs/testing.md`, `tests/vitest-cases.json` |
+
 #### Case study: the reading-progress hairline, required by #31, was never built · 2026-12-06
 
 | | |
