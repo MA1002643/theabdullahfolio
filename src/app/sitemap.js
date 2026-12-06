@@ -28,6 +28,7 @@
 // on disk with no registry entry fails CI.
 
 import { projectsData } from '@/app/data';
+import { projectPath } from '@/lib/projects/paths';
 import { NOTES_I18N_DIR, readNotes } from '@/lib/notes/readNotes';
 import { LOCALES } from '@/i18n/locales';
 import { absoluteUrl, alternatesFor } from '@/lib/seo/canonical';
@@ -49,14 +50,15 @@ export const dynamic = 'force-static';
 // data file, so the answer is identical for each and would otherwise cost 11
 // git spawns to learn that.
 //
-// `src/components/project-detail`, NOT `src/components/projects`. The two are a
-// sibling pair with confusingly similar names and this list named the wrong one
-// until 2026-09-12. `components/projects` renders the /projects LISTING — the
-// cards, the filter tabs, the scene behind them — and is already the listing
-// route's own `sources` entry in site.js; the detail route imports nothing from
-// it. The detail route renders out of `components/project-detail` (the aurora,
-// the lantern sweep, the intro headline, the scene loader and the WebGL scene
-// behind it).
+// `src/components/case-study`, NOT `src/components/projects`. The two are
+// easy to confuse, and until 2026-09-12 this list named the wrong directory
+// (then `components/project-detail`, the 3D scene issue #31 replaced).
+// `components/projects` renders the /projects LISTING (the cards, the filter
+// tabs, the scene behind them) and is already the listing route's own
+// `sources` entry in site.js; the detail route imports nothing from it. The
+// detail route renders out of `components/case-study` (the chapters, the
+// index, the palette commands), its chapter derivation and build-time figures
+// in `lib/caseStudy`, and the motion tokens in `lib/motion/caseStudy.js`.
 //
 // Naming the listing directory here broke `<lastmod>` in BOTH directions, which
 // is why it is worth a paragraph. A change to the detail scene, intro or loader
@@ -81,7 +83,11 @@ export const dynamic = 'force-static';
 export const PROJECT_SOURCES = [
   'src/app/[locale]/(sub pages)/projects/[id]/page.js',
   'src/app/data.js',
-  'src/components/project-detail',
+  'src/components/case-study',
+  'src/lib/caseStudy',
+  'src/lib/motion/caseStudy.js',
+  // Every project URL is built here; a change rewrites all eleven addresses.
+  'src/lib/projects/paths.js',
   // Detail-only, and therefore listed here rather than in either shared set:
   // `projectMetaDescription()` composes each project's meta description from
   // the record's own facts instead of reusing its on-page blurb, so a change to
@@ -97,6 +103,34 @@ export const PROJECT_SOURCES = [
   // leave a refreshed language list insisting the documents were unchanged.
   'src/lib/seo/projectLanguages.js',
   'src/data/project-languages.json',
+  // Inputs the case-study readers open from OUTSIDE any directory above, in
+  // the same reader-and-read pairing as projectLanguages.js: the reader is
+  // watched through `src/lib/caseStudy`, but watching only the reader leaves
+  // what it reads moving under it. `versions.js` resolves every "Built with"
+  // version from the lockfile (the manifest's range as fallback, `engines.node`
+  // for the runtime), and `figures.js` imports both generated test-count files
+  // for the outcomes figures — so a dependency bump or a regenerated count
+  // changes what the prerendered page prints, and each file has to move the
+  // eleven dates. The /uses entry in site.js watches the same four for the
+  // same reason. The two manifests are read through `readJson`, which no
+  // import walk sees; `case-study version sources` in sitemapDrift.test.js
+  // pins them against the reader's own source.
+  'package.json',
+  'package-lock.json',
+  'tests/vitest-cases.json',
+  'tests/browser-cases.json',
+  // The case-study media: the hero still and loop, the walkthrough stills and
+  // the gallery screens, all loaded by URL from the records in data.js
+  // (`/projects/<project>/…`). The browser fetches them, so no import or read
+  // edge exists — but replacing one changes what the prerendered page shows as
+  // surely as editing the record that names it, and until 2026-12-05 an
+  // asset-only commit moved no date. The DIRECTORY, not the current file list:
+  // every file under it is detail-page media (nothing else references
+  // `public/projects`), and a new project's media lands beside it. Pinned in
+  // both directions by `tests/unit/sitemapDrift.test.js`: the stray check
+  // resolves these URLs from the records (`publicAssetPathsIn`), and the
+  // `public asset` case fails when a loaded asset is unwatched.
+  'public/projects',
   // The detail route's own card handlers. Listed as files for the same reason
   // the entry above names `page.js` rather than the directory — `[id]/` also
   // holds `loading.js`, which renders nothing a crawler reads — and they are
@@ -106,11 +140,6 @@ export const PROJECT_SOURCES = [
   // Next composes the two, so no dependency walk can reach them.
   'src/app/[locale]/(sub pages)/projects/[id]/opengraph-image.js',
   'src/app/[locale]/(sub pages)/projects/[id]/twitter-image.js',
-  // The 3D scene's environment map. `project-detail/scene.jsx` loads it by URL
-  // string (`<Environment files="/hdri/…">`), so no import walk reaches it, and
-  // replacing it relights the scene on all eleven pages. Self-hosted in #92
-  // (it was fetched from raw.githack.com); a literal asset, listed by hand.
-  'public/hdri/dikhololo_night_1k.hdr',
   ...SHARED_ROUTE_SOURCES,
   // These eleven live inside the `(sub pages)` group too, so they render the
   // group layout, its footer and its two nav links, and take their metadata
@@ -194,7 +223,7 @@ export default function sitemap() {
 
   const projectLastModified = lastModifiedFor([...PROJECT_SOURCES, ...MESSAGE_SOURCES]);
   const projectEntries = projectsData.flatMap((project) =>
-    localized(`/projects/${project.id}`, {
+    localized(projectPath(project), {
       lastModified: projectLastModified,
       changeFrequency: 'monthly',
       // Below the /projects listing (0.9) that collects them, above /my-past.

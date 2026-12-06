@@ -120,6 +120,51 @@ test.describe('left-to-right content in a right-to-left page', { tag: '@cross-br
   });
 });
 
+// The case study's direction-sensitive layouts (issue #31). Grid and flex
+// order mirror under RTL on their own — which is exactly why they must be
+// MEASURED: nothing fails to compile when a physical class sneaks in and pins
+// a panel to the left in both directions. Full motion on purpose: the pinned
+// walkthrough panel exists only at ≥1024px without reduced motion, and the
+// media reveal whose edge flips with the direction (ClipMedia) only plays
+// then.
+test.describe('the case study mirrors under right to left', { tag: '@cross-browser' }, () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test('/ar/projects/theabdullahfolio: the walkthrough panel sits at the reading end, the gallery runs right to left', async ({ page }) => {
+    await page.goto('/ar/projects/theabdullahfolio');
+    await settle(page);
+
+    // The walkthrough: under RTL the steps column is the FIRST grid column,
+    // laid out at the right, so the sticky media panel sits at the left — the
+    // reading END — with no extra rule (Walkthrough.jsx). Compare centres:
+    // the two columns share a row, so x-order is the whole question.
+    const steps = page.locator('.cs-walk__steps');
+    const panel = page.locator('.cs-walk__panel');
+    const [s, p] = [await steps.boundingBox(), await panel.boundingBox()];
+    expect(s).not.toBeNull();
+    expect(p).not.toBeNull();
+    expect(p.x + p.width / 2).toBeLessThan(s.x + s.width / 2);
+
+    // The walkthrough media opens from its reading-start edge: in RTL the
+    // closed pose hides everything to the LEFT (inset's fourth value), so a
+    // reveal grows from the right. Read the server-rendered closed pose from
+    // a clip that has not entered the viewport yet.
+    const closed = await page
+      .locator('.cs-walk__frame [data-cs-clip]')
+      .first()
+      .evaluate((el) => el.style.clipPath);
+    expect(closed).toBe('inset(0% 0% 0% 100%)');
+
+    // The gallery strip runs right to left: the first screen sits to the
+    // RIGHT of the second, whichever strip (native or pinned) is mounted.
+    const items = page.locator('.cs-gallery__item');
+    const [first, second] = [await items.nth(0).boundingBox(), await items.nth(1).boundingBox()];
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    expect(first.x).toBeGreaterThan(second.x);
+  });
+});
+
 // One rule for every contact field, in every locale: EMPTY, the caret waits on
 // the page's side; TYPED, the text follows its own direction (its script for a
 // name, subject or message; always left to right for an email address). On
