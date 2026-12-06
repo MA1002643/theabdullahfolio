@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 // The chapter heading's molten entrance (issue #31, owner request
@@ -18,6 +18,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => false }));
 
 const { default: ChapterHeading } = await import('@/components/case-study/ChapterHeading');
+const { ChapterReveal } = await import('@/components/case-study/reveal');
 
 describe('chapter heading (ChapterHeading)', () => {
   it('keeps the heading semantics across the word masks', () => {
@@ -39,6 +40,25 @@ describe('chapter heading (ChapterHeading)', () => {
     expect(num).toHaveAttribute('aria-hidden', 'true');
     expect(num.textContent).toBe('01');
     expect(num.querySelector('.cs-mask')).not.toBeNull();
+  });
+
+  it('opens the chapter gate at once when a jump focuses the heading', async () => {
+    // A jump from the index or the ⌘K palette focuses the h2 (tabIndex -1)
+    // the same tick it scrolls — the suite's global IO stub never fires, so
+    // this is exactly the window where focus would land on a heading whose
+    // words still sit clipped at y:105%. Focus must open the scope that
+    // frame: the wrapper flags data-cs-entered (the ember divider's cue) and
+    // the scope's `forced` flag collapses the entrance to zero duration.
+    const { container } = render(
+      <ChapterReveal>
+        <ChapterHeading id="chapter-overview-title" text="Overview" number="01" />
+      </ChapterReveal>,
+    );
+    const wrapper = container.firstChild;
+    expect(wrapper).not.toHaveAttribute('data-cs-entered');
+
+    await act(async () => screen.getByRole('heading', { level: 2 }).focus());
+    expect(wrapper).toHaveAttribute('data-cs-entered');
   });
 
   it('server-renders every word masked and molten, so hydration repaints nothing', () => {

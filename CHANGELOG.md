@@ -113,6 +113,26 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 | **i18n / privacy / lazy-loading / palette / LazyMotion checks** | Nothing to change: no visitor-facing text, no data collected, no new assets or modules, no new landmark or action, no animation change. |
 | **Test-plan check** | The `case-study version sources` suite, the public-asset direction and the shader-shape case above; `sitemapDrift` 35/35, `heroSceneEffect` 6/6; three defects rows in `docs/testing.md`. |
 
+#### The chapter rail reveals under keyboard focus (review)
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31), 2026-12-06: the desktop chapter index's rows are real anchors, tabbable while the rail waits for its own `useEnteredView` observer or sits mid-stagger, so a Tab could land keyboard focus on a link still at its hidden pose through the entrance delay — a focus ring on nothing (WCAG 2.4.11), the facts-plate/note-card defect's shape on the one remaining case-study surface with its own gate. |
+| **Files** | **changed** `src/components/case-study/ChapterIndex.jsx` (the rail becomes a focus gate; `data-cs-revealed` flag), `tests/component/caseStudy.test.jsx` (+1 case), `docs/testing.md` (a defects row), `tests/vitest-cases.json` (`npm run test:count`). |
+| **Fix** | The rail wrapper takes `useFocusReveal`'s `onFocus` (focusin, so a row link's focus bubbles to it): a pending gate opens THAT FRAME, `forced` is ORed into `entered` for the rows and the indicator's fade-in, and while it is set the entrance's delays and durations collapse to zero. Only the entrance collapses — the indicator's ongoing between-rows slide keeps its normal timing, because `forced` latches for the life of the page and must not still it. The gate stays one state bound to `animate` (§6). |
+| **i18n / privacy / lazy-loading / palette / LazyMotion checks** | Nothing to change: no visitor-facing text, no data collected, no new assets or chunks, no new landmark or action; no engine API, `m.*` throughout. |
+| **Test-plan check** | A pre-reveal link-focus case in `caseStudy.test.jsx` (the suite's IO stub never fires; focus must flag the rail `data-cs-revealed` that frame — fails without the fix). Run: `caseStudy`, `motionStaticFallback`, `lazyMotion` — 44/44. A defects row in `docs/testing.md`. |
+
+#### A chapter jump settles the chapter it lands in (review)
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31), 2026-12-06: a jump from the chapter index or the ⌘K palette focuses the chapter's heading (`tabIndex -1`, Chapter.jsx) the same tick it scrolls, which can land before the chapter's observer fires — focus on a heading whose words still sit clipped at `y: 105%`, with the entrance cascade then playing under it (WCAG 2.4.11). The block-level focus gates (entry below) never covered the chapter scope itself. |
+| **Files** | **changed** `src/components/case-study/reveal.jsx` (`ChapterReveal` becomes a focus gate; the scope context carries `forced`; `useRevealForced`; `Rise`/`ClipMedia` collapse under it), `ChapterHeading.jsx`, `FactsPlate.jsx`, `NoteCard.jsx` (scope `forced` ORed into their own gates), `tests/component/chapterHeading.test.jsx` (+1 case), `docs/testing.md` (a defects row), `tests/vitest-cases.json` (`npm run test:count`). |
+| **Fix** | `ChapterReveal` takes `useFocusReveal`'s `onFocus` on its wrapper (focusin semantics, so the heading's focus bubbles to it): a pending gate opens THAT FRAME, and while `forced` is set every entrance in the scope — the heading's molten pour, the `Rise` cascade, a `ClipMedia` clip (its own observer overridden too), the facts ledger, a note card — lands with zero delay and duration, exactly like reduced motion; a focus landing mid-cascade is settled by `settleRunningLayers` as before. The gate stays one state bound to `animate` (§6): static mode re-renders at the target when `forced` flips. |
+| **i18n / privacy / lazy-loading / palette / LazyMotion checks** | Nothing to change: no visitor-facing text, no data collected, no new assets or chunks, no new landmark or action; the gate stays props-driven state, no engine API. |
+| **Test-plan check** | A pre-reveal heading-focus case in `chapterHeading.test.jsx` (the suite's IO stub never fires; focus must flag `data-cs-entered` that frame — fails without the fix). Run: `chapterHeading`, `factsPlate`, `caseStudy`, `motionStaticFallback`, `lazyMotion` — 52/52. A defects row in `docs/testing.md`. |
+
 #### Keyboard focus reveals the case-study entrances (review)
 
 | | |

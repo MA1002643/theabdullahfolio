@@ -6,7 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { useStaticMotion } from '@/components/motion/useStaticMotion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { dur, ease, stagger, distance } from '@/lib/motion/caseStudy';
-import { useEnteredView, useFocusReveal, useRevealShown } from './reveal';
+import { useEnteredView, useFocusReveal, useRevealForced, useRevealShown } from './reveal';
 
 // One craft-note card (owner request, 2026-11-23): the cards stopped reading
 // as four copies of one block and became a choreographed set. Each card
@@ -50,7 +50,12 @@ export default function NoteCard({ item, index = 0, counter, headingId, readLabe
   // can land on it at the hidden pose with the reveal still to come. Focus
   // anywhere in the card reveals it that frame: `forced` joins the gates and
   // collapses the cascade's delays to zero.
-  const { forced, onFocus } = useFocusReveal(entered && scoped);
+  // A focus-opened CHAPTER gate (a jump focused the heading) settles the
+  // card too, and overrides its own observer: the whole scope lands at once,
+  // like reduced motion, so the card is never the one element still pouring.
+  const { forced: ownForced, onFocus } = useFocusReveal(entered && scoped);
+  const scopeForced = useRevealForced();
+  const forced = ownForced || scopeForced;
   const shown = (entered && scoped) || forced;
   const reduced = useReducedMotion();
   const isStatic = useStaticMotion();

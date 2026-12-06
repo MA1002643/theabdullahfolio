@@ -1,7 +1,7 @@
 'use client';
 
 import { m } from 'framer-motion';
-import { useFocusReveal, useRevealShown } from './reveal';
+import { useFocusReveal, useRevealForced, useRevealShown } from './reveal';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { distance, dur, ease, stagger } from '@/lib/motion/caseStudy';
 
@@ -54,7 +54,11 @@ export default function FactsPlate({ facts, label }) {
   // fires (or mid-cascade) would put focus behind the value's clipped mask.
   // Focus anywhere inside reveals the plate THAT FRAME — `forced` joins the
   // scope's flip and collapses every delay and duration to zero.
-  const { forced, onFocus } = useFocusReveal(scoped);
+  const { forced: ownForced, onFocus } = useFocusReveal(scoped);
+  // A focus-opened CHAPTER gate (a jump focused the heading) settles the
+  // plate with the rest of the scope: the ledger lands written, not writing.
+  const scopeForced = useRevealForced();
+  const forced = ownForced || scopeForced;
   const shown = scoped || forced;
   const rise = (delay, duration = dur.slow) =>
     reduced || forced ? { duration: 0 } : { duration, ease: ease.out, delay };

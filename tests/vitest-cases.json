@@ -1,9 +1,9 @@
 {
   "suites": 217,
-  "cases": 2290,
+  "cases": 2292,
   "byProject": {
     "api": 75,
-    "component": 291,
+    "component": 293,
     "fitness": 255,
     "property": 53,
     "unit": 1616

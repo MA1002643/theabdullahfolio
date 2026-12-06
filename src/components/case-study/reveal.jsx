@@ -20,10 +20,19 @@ import { distance, dur, ease, riseTransition } from '@/lib/motion/caseStudy';
 // reader who never runs this code: the <noscript> rule CaseStudy.jsx emits,
 // keyed on the data attributes set here, and static mode as above.
 
-const RevealContext = createContext({ shown: true });
+const RevealContext = createContext({ shown: true, forced: false });
 
 /** Whether the nearest reveal scope has fired. Outside one, always true. */
 export const useRevealShown = () => useContext(RevealContext).shown;
+
+/**
+ * Whether the nearest reveal scope was opened BY KEYBOARD FOCUS rather than
+ * the viewport (a jump from the index or the ⌘K palette focuses the chapter
+ * heading before the observer fires). While set, every entrance in the scope
+ * collapses its delays and durations to zero, exactly like reduced motion:
+ * the focused element must be visible the same frame, not after a cascade.
+ */
+export const useRevealForced = () => useContext(RevealContext).forced;
 
 /**
  * True once `ref` first enters the viewport, then latched.
@@ -105,13 +114,24 @@ export function useFocusReveal(revealed) {
  * The wrapper flags `data-cs-entered` on entry, which is what ignites the
  * chapter's ember divider (`.cs-chapter:has([data-cs-entered])::before`) —
  * a CSS transition keyed on state, so it needs no framer features at all.
+ *
+ * The scope is also a focus gate. A jump from the chapter index or the ⌘K
+ * palette focuses the chapter's heading (tabIndex -1, Chapter.jsx) the same
+ * tick it scrolls, which can land before the observer fires — focus on a
+ * heading whose words still sit clipped at their hidden pose. Focus anywhere
+ * inside (React's onFocus has focusin semantics) opens the gate THAT FRAME:
+ * `forced` joins the flip, the scope's consumers collapse every delay and
+ * duration to zero while it is set, and a focus landing mid-cascade settles
+ * the running tweens instead (useFocusReveal maps the three windows).
  */
 export function ChapterReveal({ className, children }) {
   const ref = useRef(null);
-  const shown = useEnteredView(ref);
+  const entered = useEnteredView(ref);
+  const { forced, onFocus } = useFocusReveal(entered);
+  const shown = entered || forced;
   return (
-    <div ref={ref} data-cs-entered={shown ? '' : undefined} className={className}>
-      <RevealContext.Provider value={{ shown }}>{children}</RevealContext.Provider>
+    <div ref={ref} onFocus={onFocus} data-cs-entered={shown ? '' : undefined} className={className}>
+      <RevealContext.Provider value={{ shown, forced }}>{children}</RevealContext.Provider>
     </div>
   );
 }
@@ -127,7 +147,7 @@ export function HeroReveal({ children }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   return (
-    <RevealContext.Provider value={{ shown: mounted && !transitioning }}>{children}</RevealContext.Provider>
+    <RevealContext.Provider value={{ shown: mounted && !transitioning, forced: false }}>{children}</RevealContext.Provider>
   );
 }
 
@@ -144,9 +164,10 @@ const RISE = {
  */
 export function Rise({ as = 'div', order = 0, delay, className, children, ...rest }) {
   const shown = useRevealShown();
+  const forced = useRevealForced();
   const reduced = useReducedMotion();
   const Tag = m[as];
-  const transition = reduced
+  const transition = reduced || forced
     ? { duration: 0 }
     : delay != null
       ? { duration: dur.slow, ease: ease.out, delay }
@@ -175,11 +196,16 @@ export function ClipMedia({ className, innerClassName, order = 0, children }) {
   const ref = useRef(null);
   const entered = useEnteredView(ref);
   const scoped = useRevealShown();
-  const shown = entered && scoped;
+  const forced = useRevealForced();
+  // A forced scope (keyboard focus opened the gate) overrides the media's own
+  // observer too: the jump scrolled the chapter into place, and a clip still
+  // waiting on its own intersection would leave a visible hole in a chapter
+  // whose text is already settled.
+  const shown = (entered || forced) && scoped;
   const reduced = useReducedMotion();
   const { isRtl } = useDirection();
   const closed = isRtl ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)';
-  const transition = reduced
+  const transition = reduced || forced
     ? { duration: 0 }
     : { duration: dur.hero, ease: ease.out, delay: order * 0.08 };
   return (

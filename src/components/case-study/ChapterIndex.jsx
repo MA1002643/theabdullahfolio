@@ -7,7 +7,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { claimEscape } from '@/lib/escapeKey';
 import { distance, dur, ease, stagger } from '@/lib/motion/caseStudy';
 import { observeReadingBand } from './readingBand';
-import { useEnteredView } from './reveal';
+import { useEnteredView, useFocusReveal } from './reveal';
 
 // M11: the chapter index (issue #31).
 //
@@ -22,7 +22,11 @@ import { useEnteredView } from './reveal';
 // gate is the same latched `useEnteredView` state the chapters use, bound to
 // `animate` (CLAUDE.md §6: whole in static mode), one-shot like every other
 // entrance here, instant under reduced motion, and undone for no-JS readers
-// by the `[data-cs-rise]` noscript rule CaseStudy.jsx emits.
+// by the `[data-cs-rise]` noscript rule CaseStudy.jsx emits. The rows are
+// real anchors and stay tabbable while the gate waits, so the rail is also
+// a focus gate (useFocusReveal): focus landing inside before or during the
+// entrance opens it that frame with the delays collapsed to zero — only the
+// ENTRANCE collapses; the indicator's between-rows slide keeps its timing.
 //
 // Narrow screens: a pill, "Chapter 3 of 8", that opens a sheet listing the
 // chapters. The sheet is a modal dialog: focus moves into it, Tab stays in it,
@@ -87,6 +91,14 @@ export default function ChapterIndex({ chapters, labels }) {
   const sheetRef = useRef(null);
   const railRef = useRef(null);
   const entered = useEnteredView(railRef);
+  // The rail's links are real anchors, tabbable while the rail waits for its
+  // observer or mid-stagger — a Tab could land focus on a row still at its
+  // hidden pose. Focus anywhere in the rail (focusin) opens the gate THAT
+  // FRAME: `forced` joins the flip and collapses the entrance's delays and
+  // durations to zero; the indicator's ongoing between-rows slide keeps its
+  // normal timing, because `forced` latches and must not still it for good.
+  const { forced, onFocus } = useFocusReveal(entered);
+  const shown = entered || forced;
 
   const onJump = useCallback((e, anchor) => {
     if (isModified(e)) return;
@@ -134,16 +146,16 @@ export default function ChapterIndex({ chapters, labels }) {
     <nav id="case-study-index" aria-label={labels.nav} className="cs-index">
       {/* Wide screens. The indicator is the list's SIBLING, not its child:
           an <ol> may contain only <li> (axe `list`). */}
-      <div ref={railRef} className="cs-index__rail">
+      <div ref={railRef} onFocus={onFocus} data-cs-revealed={shown ? '' : undefined} className="cs-index__rail">
         <m.span
           aria-hidden="true"
           data-cs-rise=""
           className="cs-index__indicator"
           initial={{ opacity: 0 }}
-          animate={{ y: `${active * 100}%`, opacity: entered ? 1 : 0 }}
+          animate={{ y: `${active * 100}%`, opacity: shown ? 1 : 0 }}
           transition={{
             ...move,
-            opacity: reduced
+            opacity: reduced || forced
               ? { duration: 0 }
               : { duration: dur.base, ease: ease.out, delay: chapters.length * stagger.item },
           }}
@@ -154,10 +166,10 @@ export default function ChapterIndex({ chapters, labels }) {
               key={c.anchor}
               data-cs-rise=""
               initial="hidden"
-              animate={entered ? 'shown' : 'hidden'}
+              animate={shown ? 'shown' : 'hidden'}
               variants={ROW}
               transition={
-                reduced
+                reduced || forced
                   ? { duration: 0 }
                   : { duration: dur.slow, ease: ease.out, delay: i * stagger.item }
               }

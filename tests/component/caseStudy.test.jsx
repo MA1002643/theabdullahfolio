@@ -120,6 +120,21 @@ describe('chapter index: wide rail', () => {
     expect(links[0]).not.toHaveAttribute('aria-current');
   });
 
+  it('reveals the rail at once when a link takes focus before its observer fires', async () => {
+    // The rows are real anchors, tabbable while the rail waits for its
+    // IntersectionObserver (the suite's global stub never fires — exactly the
+    // pre-reveal window), so a Tab would land focus on a link at the hidden
+    // pose. Focus anywhere in the rail must open the gate that frame; under
+    // this suite's reduced motion the delays are already zero, so `shown` is
+    // the whole gate.
+    const { container } = renderWithIntl(<ChapterIndex chapters={CHAPTERS} labels={LABELS} />);
+    const rail = container.querySelector('.cs-index__rail');
+    expect(rail).not.toHaveAttribute('data-cs-revealed');
+
+    await act(async () => within(rail).getByRole('link', { name: 'Overview' }).focus());
+    expect(rail).toHaveAttribute('data-cs-revealed');
+  });
+
   it('jumps to the chapter: scrolls, writes the fragment, focuses the heading', () => {
     mountSections();
     renderWithIntl(<ChapterIndex chapters={CHAPTERS} labels={LABELS} />);

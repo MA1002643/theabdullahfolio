@@ -1,7 +1,7 @@
 'use client';
 
 import { m } from 'framer-motion';
-import { useRevealShown } from './reveal';
+import { useRevealForced, useRevealShown } from './reveal';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { wordChunks } from '@/components/ui/textSegments';
 import { wordFill } from '@/lib/fireRamp';
@@ -53,6 +53,11 @@ export default function ChapterHeading({
 }) {
   const Tag = as;
   const shown = useRevealShown();
+  // The heading is where a jump from the index or the ⌘K palette puts focus
+  // (tabIndex -1 below). When that focus is what opened the chapter's gate,
+  // the scope sets `forced` and the words land settled and cooled the same
+  // frame, like reduced motion: a focused heading is never mid-pour.
+  const forced = useRevealForced();
   const reduced = useReducedMotion();
   const chunks = wordChunks(text);
   return (
@@ -65,7 +70,7 @@ export default function ChapterHeading({
               className="cs-mask__inner"
               initial={{ y: '105%' }}
               animate={{ y: shown ? '0%' : '105%' }}
-              transition={reduced ? { duration: 0 } : { duration: dur.slow, ease: ease.out, delay: NUM_AT }}
+              transition={reduced || forced ? { duration: 0 } : { duration: dur.slow, ease: ease.out, delay: NUM_AT }}
             >
               {number}
             </m.span>
@@ -87,7 +92,7 @@ export default function ChapterHeading({
                   initial={{ y: '105%', backgroundImage: hot }}
                   animate={{ y: shown ? '0%' : '105%', backgroundImage: shown ? COOL : hot }}
                   transition={
-                    reduced
+                    reduced || forced
                       ? { duration: 0 }
                       : {
                           y: { duration: dur.hero, ease: ease.out, delay: at },
