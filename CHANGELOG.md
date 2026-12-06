@@ -2096,6 +2096,17 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 
 ### Fixed
 
+#### Case study: the short-form comment in `data.js` still promised a "next project" chapter · 2026-12-06
+
+| | |
+|:--|:--|
+| **Ref** | Review of [#31](https://github.com/MA1002643/theabdullahfolio/issues/31) (the `caseStudy` field's documentation). |
+| **Cause** | The owner review of 2026-11-15 removed the derived `next` chapter (`deriveChapters` now yields `overview`, plus `stack` when the repository's languages are known; the hand-off is the sibling navigation outside the chapter list), but the comment above `caseStudy` in `src/app/data.js` still described the short form as "(hero, overview, stack, next project)", pointing future data editors at a chapter that is never rendered. |
+| **Fix** | The comment now states the real short form and says where the next-project hand-off actually lives (`siblingsOf`, outside `DERIVED_TYPES`). The dated records of the change (docs/seo.md §22, this changelog's #31 entries) are history and stay as written. |
+| **Tests** | Test-plan check: nothing to add — a comment-only change. |
+| **Privacy / i18n / lazy-loading / LazyMotion / palette checks** | Nothing to change: no code, no visitor-facing text. |
+| **Files** | `src/app/data.js` |
+
 #### Case study: the scroll spies carved no reading band on wide viewports · 2026-12-05
 
 | | |

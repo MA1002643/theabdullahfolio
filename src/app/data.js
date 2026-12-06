@@ -39,7 +39,10 @@ export const projectsData = [
     repo: 'MA1002643/theabdullahfolio',
     // The case study (issue #31). Optional on every project: present, the
     // /projects/[id] page renders the full long-read; absent, it renders the
-    // short form (hero, overview, stack, next project) from the fields above.
+    // short form from the fields above: hero, overview, and a stack chapter
+    // when the repo's languages are known (src/lib/caseStudy/chapters.js,
+    // DERIVED_TYPES). The next-project hand-off is not a chapter: it is the
+    // sibling navigation every form renders, outside the chapter list.
     //
     // Chapters render in ARRAY ORDER, and the chapter index, the reading
     // anchors (`#chapter-<type>`), the ⌘K jumps and Ask's citations all derive
