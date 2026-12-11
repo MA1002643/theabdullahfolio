@@ -417,7 +417,7 @@ const TimelineAtlas = ({
                   className={clsx(
                     'ja-chip rounded-full border px-3 py-1 font-mono uppercase transition-colors duration-300',
                     !pressed &&
-                      'border-white/15 text-white/45 hover:border-white/35 hover:text-white/80',
+                      'border-white/15 text-white/55 hover:border-white/35 hover:text-white/80',
                   )}
                   style={
                     pressed
@@ -453,7 +453,7 @@ const TimelineAtlas = ({
               disabled={!canZoomOut}
               aria-label={t('atlas.zoom.out')}
               title={t('atlas.zoom.outTitle')}
-              className="ja-chip rounded-s-full py-1 ps-3 pe-2.5 text-white/45 transition-colors duration-300 hover:text-white/80 disabled:cursor-default disabled:text-white/20"
+              className="ja-chip rounded-s-full py-1 ps-3 pe-2.5 text-white/55 transition-colors duration-300 hover:text-white/80 disabled:cursor-default disabled:text-white/20"
             >
               <span aria-hidden>−</span>
             </button>
@@ -482,7 +482,7 @@ const TimelineAtlas = ({
               disabled={!canZoomIn}
               aria-label={t('atlas.zoom.in')}
               title={t('atlas.zoom.inTitle')}
-              className="ja-chip rounded-e-full py-1 ps-2.5 pe-3 text-white/45 transition-colors duration-300 hover:text-white/80 disabled:cursor-default disabled:text-white/20"
+              className="ja-chip rounded-e-full py-1 ps-2.5 pe-3 text-white/55 transition-colors duration-300 hover:text-white/80 disabled:cursor-default disabled:text-white/20"
             >
               <span aria-hidden>+</span>
             </button>
@@ -614,7 +614,7 @@ const TimelineAtlas = ({
                       />
                       {t(`atlas.tracks.${type}`)}
                     </span>
-                    <span className="relative mt-0.5 block normal-case tracking-[0.06em] text-white/40">
+                    <span className="relative mt-0.5 block normal-case tracking-[0.06em] text-white/55">
                       {t('atlas.entries', { count: items.length })}
                     </span>
                   </div>

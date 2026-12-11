@@ -488,7 +488,10 @@ export default function GuestbookWall() {
         // the invitation is pink ON PURPOSE — it quotes the headline's pink
         // "LEAVE YOUR MARK" subtitle, so the echo is typographic and chromatic.
         <m.div
-          initial={{ opacity: 0 }}
+          // No fade under reduced motion: this container wraps text, and a
+          // reader (or axe, mid-fade) must never meet the invitation at a
+          // colour it does not have at rest.
+          initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
           animate={{ opacity: 1 }}
           className="space-y-4 py-16 text-center"
         >

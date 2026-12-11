@@ -22,7 +22,7 @@
   },
   "submit": {
     "label": "VERSTUUR!",
-    "ariaLabel": "Bericht versturen",
+    "ariaLabel": "Verstuur het bericht",
     "sending": "VERSTUREN",
     "sent": "VERSTUURD",
     "held": "BEWAARD"

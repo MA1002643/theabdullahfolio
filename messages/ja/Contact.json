@@ -22,7 +22,7 @@
   },
   "submit": {
     "label": "送信する！",
-    "ariaLabel": "メッセージを送信",
+    "ariaLabel": "メッセージを送信する",
     "sending": "送信中",
     "sent": "送信済み",
     "held": "保留中"

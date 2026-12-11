@@ -22,7 +22,7 @@
   },
   "submit": {
     "label": "发送信笺！",
-    "ariaLabel": "发送留言",
+    "ariaLabel": "发送信笺",
     "sending": "发送中",
     "sent": "已发送",
     "held": "已暂存"

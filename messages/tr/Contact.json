@@ -22,7 +22,7 @@
   },
   "submit": {
     "label": "MESAJ GÖNDER!",
-    "ariaLabel": "Mesajı gönder",
+    "ariaLabel": "Mesaj gönder",
     "sending": "GÖNDERİLİYOR",
     "sent": "GÖNDERİLDİ",
     "held": "BEKLİYOR"
