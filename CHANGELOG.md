@@ -2096,6 +2096,41 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 
 ### Fixed
 
+#### The submit button's name did not contain its label in seven locales · 2026-12-11
+
+| | |
+|:--|:--|
+| **Ref** | PR #229's "Browser quality" lane after the entrance fix below: `axe › /ja/contact` red at both widths — `label-content-name-mismatch` (WCAG 2.5.3) on `#submit-btn`. |
+| **Cause** | The button's visible text (`submit.label`, the aria-hidden SliceLabel) and its accessible name (`submit.ariaLabel`) are separate catalogue strings, and axe 4.14 counts aria-hidden words as the visible label. Japanese had 「送信する！」 against 「メッセージを送信」 — not a contiguous run. Latent, not new: the entrance fix made the CTA visible at scan time, which is when axe first measured it. An audit of all twenty catalogues found the same mismatch in de, he, ja, nl, tr, vi and zh; only ar and ja are ever scanned in CI. |
+| **Fix** | The seven `ariaLabel`s now contain their visible label verbatim (e.g. ja 「メッセージを送信する」, de "Nachricht absenden"); a translator note on `submit.ariaLabel` records the constraint for future retranslations. |
+| **Tests** | Test-plan check: `tests/unit/contactSubmitName.test.js` holds the containment rule (axe's sanitisation mirrored: lowercase, punctuation and symbols dropped) across every locale catalogue, so the eighteen locales the axe layer never renders are guarded too; fails against the unfixed catalogues. The per-locale cases skip the gitignored `en-XA` pseudo-locale, so the published Vitest count collects identically locally and in CI. Defects-table row in `docs/testing.md`; `test:count` regenerated. |
+| **i18n check** | Seven existing translations corrected by hand against an explicit structural constraint (not new copy); `npm run i18n:audit` 0 errors. No new keys. |
+| **Privacy / lazy-loading / LazyMotion / palette checks** | Nothing to change: catalogue strings and a unit test only. |
+| **Files** | `messages/{de,he,ja,nl,tr,vi,zh}/Contact.json`, `messages/_notes/Contact.json`, **new** `tests/unit/contactSubmitName.test.js`; **changed** `docs/testing.md`, `tests/vitest-cases.json` |
+
+#### The contact form's entrance fade read as a contrast failure · 2026-12-11
+
+| | |
+|:--|:--|
+| **Ref** | PR #229's "Browser quality" lane: `axe · phone › /contact` red (flaky at desktop and on `/ja/contact`) after the 2026-12-10 contrast fix below — `label[for="name"]` / `label[for="email"]` at 3.5–3.9:1. |
+| **Cause** | The form's entrance (`container`/`item` stagger: each field fades from opacity 0 over 0.4 s, 0.45 s apart, CTA fading in at 2.1 s) was never gated by `useReducedMotion`, so it plays even in the reduced-motion scan context. Axe sampled a label mid-fade: `#ff6d05` at ~70 % wrapper opacity blends to ~`#b3520c` on the field plate — a colour no settled reader ever sees. The label itself passes at rest (~6.3:1). Same family as the subtitle and empty-state races in the entry below; the form predates the rule. |
+| **Fix** | Under reduced motion the form is simply there: still variants (`containerStill`/`itemStill`, opacity 1, no scale, no stagger) replace the entrance, and the CTA renders at its target from the first frame (`initial={false}`, no 2.1 s delayed fade) — a delayed fade of its text would be the same mid-fade failure (`src/components/contact/Form.jsx`). |
+| **Tests** | Test-plan check: a reduced-motion case in `tests/component/ContactForm.test.jsx` asserts every field label and the CTA mount with no ancestor at inline opacity 0 (framer writes `initial` styles on first render, so the assertion is synchronous and deterministic); verified to fail against the unfixed form. Defects-table row added to `docs/testing.md`. |
+| **Privacy / i18n / lazy-loading / LazyMotion / palette checks** | Nothing to change: entrance timing only — no data, no strings, no downloads, no commands; the still variants stay prop-described `m.*` states, correct in static mode. |
+| **Files** | `src/components/contact/Form.jsx`, `tests/component/ContactForm.test.jsx`; **changed** `docs/testing.md` |
+
+#### Colour contrast under axe-core 4.14.1: subtitle halo, atlas labels, tab counts · 2026-12-10
+
+| | |
+|:--|:--|
+| **Ref** | CI "Browser quality" red on `main` and PR #225 (41 axe failures), and Lighthouse's accessibility floor broken on `/cv`, `/about`, `/privacy` and `/notes/discoverability` (0.96–0.97 against the asserted 1.0), all starting with the dev-deps merge [#222](https://github.com/MA1002643/theabdullahfolio/pull/222). |
+| **Cause** | #222 bumped axe-core 4.14.0 → 4.14.1, whose create-grid fixes resolve backgrounds behind absolutely- and fixed-positioned layers axe previously skipped (Lighthouse picked up the same behaviour independently — the workflow's pinned `@lhci/cli` fetches the current Lighthouse, with its own bundled axe, fresh each run). Three findings surfaced: the page-title subtitle's tight pink `text-shadow` counted as the text's **background** (#fc83ff on the blended #983b94 halo = 2.9:1 against the 3:1 large-text line, so it flipped between machines); the `/journey` atlas's `text-white/40`–`45` chips and count labels sat near 2:1 at rest; and the category tabs' count digits inherited the active tab's colour at `opacity-40` plus its 3 px glow-as-background (1.24:1). Two reduced-motion races rode along: the subtitle and the guestbook empty-state invite still fade in under reduced motion (the hydration-safe hook reports motion-on for the first render), so a scan mid-fade read a dimmed colour no reader has at rest. |
+| **Fix** | The subtitle halo is now a `drop-shadow` **filter** on the `<h2>` (`PageTitle`, `GuestbookTitle`) — visually the same glow, but measured against the page it actually sits on, exactly how the h1's orange glow already escapes the rule — and under reduced motion the subtitle appears at once instead of playing the 0.45 s-delayed fade. The atlas chips, zoom buttons and count labels rose `text-white/40`–`45` → `/55` (the measured #8a8a8a floor). The tab counts carry their own colours at full opacity — amber `#ffaa2a` (the label voice) on the active tab, the inactive pink elsewhere — with the inherited glow switched off (`ScrollHijackCategories`). The guestbook empty-state container and the category strip's reduced-motion row/item variants no longer fade — under reduced motion they appear at once (`GuestbookWall`, `ScrollHijackCategories`). |
+| **Tests** | Test-plan check: the axe layer *is* the regression test — every previously failing route re-run green at both widths; defects-table row added to `docs/testing.md`. No new suites: no behaviour changed beyond colour and reduced-motion entrances the existing layers already cover. |
+| **Visual set** | `/cv`, `/ar/cv` and `/ja/cv` baselines change by the glow's rasterisation: review the re-rendered `__latest__` gallery and promote deliberately. |
+| **Privacy / i18n / lazy-loading / palette checks** | Nothing to change: colours and entrance timing only — no data, no new strings (the counts keep their translated labels), no downloads, no commands. |
+| **Files** | `src/components/PageTitle.jsx`, `src/components/guestbook/GuestbookTitle.jsx`, `src/components/guestbook/GuestbookWall.jsx`, `src/components/journey/TimelineAtlas.jsx`, `src/components/shared/ScrollHijackCategories.jsx`; **changed** `docs/testing.md` |
+
 #### Case study: the count-up figure had no component coverage · 2026-12-06
 
 | | |

@@ -1,21 +1,21 @@
 # Latest visual render
 
-Rendered for `b93e29e` by `.github/workflows/visual-baselines.yml` on every push (issue #92).
+Rendered for `1f2b21e` by `.github/workflows/visual-baselines.yml` on every push (issue #92).
 These are the CURRENT screenshots. The reviewed baselines CI compares against live in
 `../__screenshots__/`; promote a render to baseline by running the workflow with `promote: true`.
 
-**2 view(s) differ from their baseline.** Review them, then promote or fix.
+**This render was promoted to the baselines.**
 
 | View | Status | Size |
 |---|---|---:|
-| `pages.spec.js/ar-contact.png` | ⚠️ differs from baseline | 160 kB |
-| `pages.spec.js/ar-cv.png` | ✅ matches baseline | 236 kB |
-| `pages.spec.js/contact.png` | ✅ matches baseline | 214 kB |
-| `pages.spec.js/cv.png` | ✅ matches baseline | 289 kB |
-| `pages.spec.js/ja-cv.png` | ✅ matches baseline | 298 kB |
+| `pages.spec.js/ar-contact.png` | ✅ matches baseline | 162 kB |
+| `pages.spec.js/ar-cv.png` | ✅ matches baseline | 239 kB |
+| `pages.spec.js/contact.png` | ✅ matches baseline | 216 kB |
+| `pages.spec.js/cv.png` | ✅ matches baseline | 291 kB |
+| `pages.spec.js/ja-cv.png` | ✅ matches baseline | 302 kB |
 | `pages.spec.js/not-found.png` | ✅ matches baseline | 247 kB |
-| `pages.spec.js/notes-index.png` | ⚠️ differs from baseline | 281 kB |
-| `pages.spec.js/privacy.png` | ✅ matches baseline | 232 kB |
+| `pages.spec.js/notes-index.png` | ✅ matches baseline | 282 kB |
+| `pages.spec.js/privacy.png` | ✅ matches baseline | 235 kB |
 
 ### pages.spec.js/ar-contact.png
 

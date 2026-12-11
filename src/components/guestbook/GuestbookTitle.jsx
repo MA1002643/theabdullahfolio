@@ -28,8 +28,15 @@ import { breaksWhenSplit, glyphUnits } from '@/components/ui/textSegments';
 // Same subtitle palette PageTitle inlines — the pink fill + halo pair.
 const SUBTITLE_STYLE = {
   color: 'rgb(252 131 255 / var(--tw-text-opacity, 1))',
-  textShadow: '0 0 5px #ff55f7, 0 0 10px #ff55f7, 0 0 20px #ff55f7',
   '--tw-text-opacity': '1',
+};
+
+// Drop-shadow filter, not text-shadow — see PageTitle's SUBTITLE_GLOW_STYLE:
+// axe reads a tight text-shadow as the text's background (2.9:1 against the
+// halo), while a filter leaves contrast measured against the real page.
+const SUBTITLE_GLOW_STYLE = {
+  filter:
+    'drop-shadow(0 0 5px #ff55f7) drop-shadow(0 0 10px #ff55f7) drop-shadow(0 0 20px #ff55f7)',
 };
 
 const FLANK_PILL_STYLE = {
@@ -44,6 +51,13 @@ const SUBTITLE_MOTION = {
     y: 0,
     transition: { duration: 0.5, ease: 'easeOut', delay: 0.45 },
   },
+};
+
+// Reduced motion → appears at once; see PageTitle's SUBTITLE_MOTION_REDUCED
+// for why `initial="visible"` alone cannot prevent the delayed fade.
+const SUBTITLE_MOTION_REDUCED = {
+  hidden: { opacity: 0, y: 0 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0 } },
 };
 
 export default function GuestbookTitle({ title, subtitle, id }) {
@@ -96,7 +110,7 @@ export default function GuestbookTitle({ title, subtitle, id }) {
       </m.h1>
       {subtitle ? (
         <m.div
-          variants={SUBTITLE_MOTION}
+          variants={prefersReducedMotion ? SUBTITLE_MOTION_REDUCED : SUBTITLE_MOTION}
           initial={prefersReducedMotion ? 'visible' : 'hidden'}
           animate={play ? 'visible' : 'hidden'}
           className="page-title-subtitle flex items-center justify-center uppercase leading-snug"
@@ -107,7 +121,7 @@ export default function GuestbookTitle({ title, subtitle, id }) {
             className="page-title-flank rounded-full"
             style={FLANK_PILL_STYLE}
           />
-          <h2>{subtitle}</h2>
+          <h2 style={SUBTITLE_GLOW_STYLE}>{subtitle}</h2>
           <span
             aria-hidden="true"
             className="page-title-flank rounded-full"

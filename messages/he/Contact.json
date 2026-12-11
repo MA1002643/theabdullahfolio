@@ -22,7 +22,7 @@
   },
   "submit": {
     "label": "שלחו הודעה!",
-    "ariaLabel": "שליחת הודעה",
+    "ariaLabel": "שלחו הודעה",
     "sending": "שולח",
     "sent": "נשלח",
     "held": "ממתין"

@@ -22,7 +22,7 @@
   },
   "submit": {
     "label": "ABSENDEN!",
-    "ariaLabel": "Nachricht senden",
+    "ariaLabel": "Nachricht absenden",
     "sending": "SENDET",
     "sent": "GESENDET",
     "held": "GEMERKT"

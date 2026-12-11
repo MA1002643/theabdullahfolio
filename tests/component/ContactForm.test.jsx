@@ -8,6 +8,11 @@ import Form from '@/components/contact/Form';
 import { CONTACT_CLIENT_LIMITS } from '@/lib/contactLimits';
 import { DRAFT_KEY, QUEUE_KEY } from '@/lib/contact';
 
+// Default false (matching jsdom's matchMedia); the reduced-motion describe
+// flips it per test. Mocked as a mutable flag because vi.mock is file-wide.
+let reducedMotion = false;
+vi.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => reducedMotion }));
+
 import { validContactMessage } from '../support/fixtures/api.js';
 import { sendMailHandler, sendMailNetworkError } from '../support/msw/handlers.js';
 import { server } from '../support/msw/server.js';
@@ -324,5 +329,34 @@ describe('ContactForm — draft autosave', () => {
       () => expect(JSON.parse(window.localStorage.getItem(DRAFT_KEY)).fields.name).toBe('Grace Hopper'),
       { timeout: 2000 },
     );
+  });
+});
+
+// Under reduced motion the entrance must not happen at all: a field wrapper
+// fading its label up from opacity 0 is a contrast failure while it fades
+// (axe 4.14.1 measured /contact's name label mid-fade at ~#b3520c in CI,
+// 2026-12-11 — defects table). Framer writes `initial` styles inline on the
+// first render, so "never fades" is assertable synchronously at mount: no
+// ancestor of the label or the CTA may start at opacity 0.
+describe('reduced motion', () => {
+  beforeEach(() => {
+    reducedMotion = true;
+  });
+  afterEach(() => {
+    reducedMotion = false;
+  });
+
+  const neverHidden = (el, root) => {
+    for (let node = el; node && node !== root; node = node.parentElement) {
+      expect(node.style?.opacity ?? '', `${node.tagName}.${node.className} starts hidden`).not.toBe('0');
+    }
+  };
+
+  it('mounts every field and the CTA fully opaque from the first frame', () => {
+    const { container } = renderIntl(<Form />);
+    for (const label of ['Full Name', 'Email', 'Subject', 'Message']) {
+      neverHidden(screen.getByLabelText(label), container);
+    }
+    neverHidden(screen.getByRole('button', { name: 'Send message' }), container);
   });
 });

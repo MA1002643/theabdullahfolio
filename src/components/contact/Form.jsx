@@ -57,6 +57,14 @@ const item = {
   },
 };
 
+// Reduced motion: the form is simply there — no fade, no scale, no stagger.
+// Not only a motion preference: a field wrapper fading its LABEL up from
+// opacity 0 is a measurable contrast failure while it fades (axe 4.14.1
+// sampled /contact's name label mid-fade at ~#b3520c on the field plate,
+// a colour no settled reader ever sees — CI, 2026-12-11).
+const containerStill = { hidden: { opacity: 1 }, show: { opacity: 1 } };
+const itemStill = { hidden: { opacity: 1, scale: 1 }, show: { opacity: 1, scale: 1 } };
+
 // The submit CTA reveals only after the four fields have staggered in
 // (container: delayChildren 0.3 + 3×staggerChildren 0.45 → the last field
 // begins at ~1.65s and settles ~2.25s), so the button appears once the whole
@@ -519,6 +527,8 @@ function NotchedOutline({ label }) {
 
 function FormContent({ onReset, queue }) {
   const reduced = useReducedMotion();
+  const entrance = reduced ? containerStill : container;
+  const fieldItem = reduced ? itemStill : item;
   const t = useTranslations('Contact');
   const tc = useTranslations('Composer');
   // The "slide in after the tick" offset follows the reading direction.
@@ -665,7 +675,7 @@ function FormContent({ onReset, queue }) {
     <>
       <m.form
         ref={formRef}
-        variants={container}
+        variants={entrance}
         initial="hidden"
         animate="show"
         onSubmit={handleSubmit(onSubmit)}
@@ -724,7 +734,7 @@ function FormContent({ onReset, queue }) {
           <h2 className="text-[2em] text-amethyst-neon">Message Me</h2>
         </motion.div> */}
 
-        <m.div variants={item} className="w-full">
+        <m.div variants={fieldItem} className="w-full">
           <div
             className={`float-field${sending ? ' field-charge' : ''}${clearing ? ' field-clearing' : ''}`}
             style={{ '--charge-delay': '0ms' }}
@@ -777,7 +787,7 @@ function FormContent({ onReset, queue }) {
             {errors.name.message}
           </span>
         )}
-        <m.div variants={item} className="w-full">
+        <m.div variants={fieldItem} className="w-full">
           <div
             className={`float-field${sending ? ' field-charge' : ''}${clearing ? ' field-clearing' : ''}`}
             style={{ '--charge-delay': '120ms' }}
@@ -823,7 +833,7 @@ function FormContent({ onReset, queue }) {
             {errors.email.message}
           </span>
         )}
-        <m.div variants={item} className="w-full">
+        <m.div variants={fieldItem} className="w-full">
           <div
             className={`float-field${sending ? ' field-charge' : ''}${clearing ? ' field-clearing' : ''}`}
             style={{ '--charge-delay': '240ms' }}
@@ -866,7 +876,7 @@ function FormContent({ onReset, queue }) {
             {errors.subject.message}
           </span>
         )}
-        <m.div variants={item} className="w-full">
+        <m.div variants={fieldItem} className="w-full">
           <div
             className={`float-field float-field--area${sending ? ' field-charge' : ''}${clearing ? ' field-clearing' : ''}`}
             style={{ '--charge-delay': '360ms' }}
@@ -931,12 +941,19 @@ function FormContent({ onReset, queue }) {
 
         {/* Staged reveal: the CTA fades in only after the fields have
             staggered in (delay), so it isn't sitting on screen during the
-            form's entrance. Stays in the DOM / a11y tree throughout; reduced
-            motion gets a plain fade with no slide. */}
+            form's entrance. Stays in the DOM / a11y tree throughout. Under
+            reduced motion the fields are already settled, so the CTA is too:
+            `initial={false}` renders it at its animate target from the first
+            frame (a delayed fade of its text would also be the same mid-fade
+            contrast failure as the field labels). */}
         <m.div
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: 'easeOut', delay: CTA_REVEAL_DELAY }}
+          transition={
+            reduced
+              ? { duration: 0 }
+              : { duration: 0.5, ease: 'easeOut', delay: CTA_REVEAL_DELAY }
+          }
         >
           {/* One continuous pill across idle → sending → sent (no shape/colour
               swap). Its content morphs in place; its size is locked by the

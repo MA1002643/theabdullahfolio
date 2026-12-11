@@ -22,7 +22,7 @@
   },
   "submit": {
     "label": "GỬI NGAY!",
-    "ariaLabel": "Gửi tin nhắn",
+    "ariaLabel": "Gửi ngay tin nhắn",
     "sending": "ĐANG GỬI",
     "sent": "ĐÃ GỬI",
     "held": "ĐANG GIỮ"
