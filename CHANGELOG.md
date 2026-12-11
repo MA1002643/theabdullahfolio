@@ -2096,6 +2096,17 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 
 ### Fixed
 
+#### The contact form's entrance fade read as a contrast failure · 2026-12-11
+
+| | |
+|:--|:--|
+| **Ref** | PR #229's "Browser quality" lane: `axe · phone › /contact` red (flaky at desktop and on `/ja/contact`) after the 2026-12-10 contrast fix below — `label[for="name"]` / `label[for="email"]` at 3.5–3.9:1. |
+| **Cause** | The form's entrance (`container`/`item` stagger: each field fades from opacity 0 over 0.4 s, 0.45 s apart, CTA fading in at 2.1 s) was never gated by `useReducedMotion`, so it plays even in the reduced-motion scan context. Axe sampled a label mid-fade: `#ff6d05` at ~70 % wrapper opacity blends to ~`#b3520c` on the field plate — a colour no settled reader ever sees. The label itself passes at rest (~6.3:1). Same family as the subtitle and empty-state races in the entry below; the form predates the rule. |
+| **Fix** | Under reduced motion the form is simply there: still variants (`containerStill`/`itemStill`, opacity 1, no scale, no stagger) replace the entrance, and the CTA renders at its target from the first frame (`initial={false}`, no 2.1 s delayed fade) — a delayed fade of its text would be the same mid-fade failure (`src/components/contact/Form.jsx`). |
+| **Tests** | Test-plan check: a reduced-motion case in `tests/component/ContactForm.test.jsx` asserts every field label and the CTA mount with no ancestor at inline opacity 0 (framer writes `initial` styles on first render, so the assertion is synchronous and deterministic); verified to fail against the unfixed form. Defects-table row added to `docs/testing.md`. |
+| **Privacy / i18n / lazy-loading / LazyMotion / palette checks** | Nothing to change: entrance timing only — no data, no strings, no downloads, no commands; the still variants stay prop-described `m.*` states, correct in static mode. |
+| **Files** | `src/components/contact/Form.jsx`, `tests/component/ContactForm.test.jsx`; **changed** `docs/testing.md` |
+
 #### Colour contrast under axe-core 4.14.1: subtitle halo, atlas labels, tab counts · 2026-12-10
 
 | | |
