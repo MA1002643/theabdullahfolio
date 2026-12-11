@@ -22,8 +22,11 @@ function normalise(text) {
   return [...text.toLowerCase()].filter((ch) => !/[\p{P}\p{S}]/u.test(ch)).join('').trim();
 }
 
+// `en-XA` is the generated pseudo-locale: gitignored, present locally but not
+// in CI, and including it would make the collected test count differ between
+// the two (the published vitest-cases.json figure must be machine-independent).
 const locales = readdirSync(MESSAGES_DIR, { withFileTypes: true })
-  .filter((e) => e.isDirectory() && e.name !== '_notes')
+  .filter((e) => e.isDirectory() && e.name !== '_notes' && e.name !== 'en-XA')
   .map((e) => e.name)
   .filter((loc) => existsSync(join(MESSAGES_DIR, loc, 'Contact.json')));
 
