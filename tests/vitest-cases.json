@@ -1,11 +1,11 @@
 {
-  "suites": 219,
-  "cases": 2311,
+  "suites": 220,
+  "cases": 2333,
   "byProject": {
     "api": 75,
     "component": 312,
     "fitness": 255,
     "property": 53,
-    "unit": 1616
+    "unit": 1638
   }
 }
