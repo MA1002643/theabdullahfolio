@@ -150,17 +150,18 @@ const ITEM_VARIANTS = {
   },
 };
 
-// Reduced motion → the same states reached by plain cross-fades: no travel,
-// no blur, no stagger. Opacity alone isn't "motion", so the row still reads
-// as arriving rather than popping.
+// Reduced motion → the same states, reached at once. These rows wrap text,
+// and a short cross-fade still gives a window in which a reader (or axe,
+// which caught the tab counts mid-fade) meets the labels at a dimmed colour
+// they never have at rest — so under reduced motion they simply appear.
 const REDUCED_ROW_VARIANTS = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.3 } },
+  visible: { opacity: 1, transition: { duration: 0 } },
 };
 
 const REDUCED_ITEM_VARIANTS = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.2 } },
+  visible: { opacity: 1, transition: { duration: 0 } },
 };
 
 /**
@@ -351,7 +352,19 @@ const CategoryItem = ({
     >
       <HoverText text={text ?? label} />
       {showCount && typeof count === 'number' && (
-        <span className="category-tab-count ms-1 align-middle tabular-nums opacity-40">
+        <span
+          className="category-tab-count ms-1 align-middle tabular-nums"
+          // Own colour + no glow instead of the old `opacity-40` inherit: at
+          // 40% the digits measured ~2:1 against the page, and the tab's 3px
+          // text-shadow is tight enough that axe reads it as the digits'
+          // BACKGROUND (1.24:1 orange-on-orange on the active tab). Full
+          // amber (the label voice) / the inactive pink both clear 4.5:1 on
+          // these grounds; the smaller size keeps the count subordinate.
+          style={{
+            color: isActive ? '#ffaa2a' : INACTIVE_COLOR,
+            textShadow: 'none',
+          }}
+        >
           {/* Only the digits carry the ref — useViewportCountUp writes straight
             to textContent, so the brackets have to live outside it. */}
           (<span ref={countRef}>0</span>)

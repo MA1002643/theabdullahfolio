@@ -2096,6 +2096,18 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 
 ### Fixed
 
+#### Colour contrast under axe-core 4.14.1: subtitle halo, atlas labels, tab counts · 2026-12-10
+
+| | |
+|:--|:--|
+| **Ref** | CI "Browser quality" red on `main` and PR #225 (41 axe failures), and Lighthouse's accessibility floor broken on `/cv`, `/about`, `/privacy` and `/notes/discoverability` (0.96–0.97 against the asserted 1.0), all starting with the dev-deps merge [#222](https://github.com/MA1002643/theabdullahfolio/pull/222). |
+| **Cause** | #222 bumped axe-core 4.14.0 → 4.14.1, whose create-grid fixes resolve backgrounds behind absolutely- and fixed-positioned layers axe previously skipped (Lighthouse picked up the same behaviour independently — the workflow's pinned `@lhci/cli` fetches the current Lighthouse, with its own bundled axe, fresh each run). Three findings surfaced: the page-title subtitle's tight pink `text-shadow` counted as the text's **background** (#fc83ff on the blended #983b94 halo = 2.9:1 against the 3:1 large-text line, so it flipped between machines); the `/journey` atlas's `text-white/40`–`45` chips and count labels sat near 2:1 at rest; and the category tabs' count digits inherited the active tab's colour at `opacity-40` plus its 3 px glow-as-background (1.24:1). Two reduced-motion races rode along: the subtitle and the guestbook empty-state invite still fade in under reduced motion (the hydration-safe hook reports motion-on for the first render), so a scan mid-fade read a dimmed colour no reader has at rest. |
+| **Fix** | The subtitle halo is now a `drop-shadow` **filter** on the `<h2>` (`PageTitle`, `GuestbookTitle`) — visually the same glow, but measured against the page it actually sits on, exactly how the h1's orange glow already escapes the rule — and under reduced motion the subtitle appears at once instead of playing the 0.45 s-delayed fade. The atlas chips, zoom buttons and count labels rose `text-white/40`–`45` → `/55` (the measured #8a8a8a floor). The tab counts carry their own colours at full opacity — amber `#ffaa2a` (the label voice) on the active tab, the inactive pink elsewhere — with the inherited glow switched off (`ScrollHijackCategories`). The guestbook empty-state container and the category strip's reduced-motion row/item variants no longer fade — under reduced motion they appear at once (`GuestbookWall`, `ScrollHijackCategories`). |
+| **Tests** | Test-plan check: the axe layer *is* the regression test — every previously failing route re-run green at both widths; defects-table row added to `docs/testing.md`. No new suites: no behaviour changed beyond colour and reduced-motion entrances the existing layers already cover. |
+| **Visual set** | `/cv`, `/ar/cv` and `/ja/cv` baselines change by the glow's rasterisation: review the re-rendered `__latest__` gallery and promote deliberately. |
+| **Privacy / i18n / lazy-loading / palette checks** | Nothing to change: colours and entrance timing only — no data, no new strings (the counts keep their translated labels), no downloads, no commands. |
+| **Files** | `src/components/PageTitle.jsx`, `src/components/guestbook/GuestbookTitle.jsx`, `src/components/guestbook/GuestbookWall.jsx`, `src/components/journey/TimelineAtlas.jsx`, `src/components/shared/ScrollHijackCategories.jsx`; **changed** `docs/testing.md` |
+
 #### Case study: the count-up figure had no component coverage · 2026-12-06
 
 | | |

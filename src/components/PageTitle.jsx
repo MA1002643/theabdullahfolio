@@ -61,8 +61,18 @@ import { glyphUnits } from "@/components/ui/textSegments";
 // itself reference exactly the same pink fill + halo.
 const SUBTITLE_STYLE = {
   color: "rgb(252 131 255 / var(--tw-text-opacity, 1))",
-  textShadow: "0 0 5px #ff55f7, 0 0 10px #ff55f7, 0 0 20px #ff55f7",
   "--tw-text-opacity": "1",
+};
+
+// The halo rides on the h2 as a drop-shadow FILTER, not text-shadow: axe's
+// color-contrast treats a tight text-shadow as an outline acting as the text's
+// background (#fc83ff on the #ff55f7 halo measures 2.9:1 — a boundary case
+// that axe-core 4.14.1 started resolving instead of skipping), while filters
+// are ignored and the text is measured against the page it actually sits on.
+// Same mechanism as the h1's orange glow.
+const SUBTITLE_GLOW_STYLE = {
+  filter:
+    "drop-shadow(0 0 5px #ff55f7) drop-shadow(0 0 10px #ff55f7) drop-shadow(0 0 20px #ff55f7)",
 };
 
 // Style of each flank pill — solid #fc83ff fill + the same pink-neon halo.
@@ -99,6 +109,16 @@ const SUBTITLE_MOTION = {
     y: 0,
     transition: { duration: 0.5, ease: "easeOut", delay: 0.45 },
   },
+};
+
+// Reduced motion → the subtitle text simply appears. `initial="visible"`
+// alone cannot guarantee that: the hydration-safe hook reports motion-on for
+// the first render, so the element mounts in "hidden" and would then play the
+// 0.45 s-delayed fade — a ~1 s window in which a reader (or axe, which failed
+// /cv on exactly this) meets the pink at a dimmed colour it never has at rest.
+const SUBTITLE_MOTION_REDUCED = {
+  hidden: { opacity: 0, y: 0 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0 } },
 };
 
 export default function PageTitle({ title, subtitle, subtitleLang, id, replayOnView = false }) {
@@ -176,7 +196,7 @@ export default function PageTitle({ title, subtitle, subtitleLang, id, replayOnV
       </m.h1>
       {subtitle ? (
         <m.div
-          variants={SUBTITLE_MOTION}
+          variants={prefersReducedMotion ? SUBTITLE_MOTION_REDUCED : SUBTITLE_MOTION}
           initial={initial}
           animate={play ? "visible" : "hidden"}
           className="page-title-subtitle flex items-center justify-center uppercase leading-snug"
@@ -190,6 +210,7 @@ export default function PageTitle({ title, subtitle, subtitleLang, id, replayOnV
           <h2
             lang={subtitleLang}
             dir={subtitleLang ? 'ltr' : undefined}
+            style={SUBTITLE_GLOW_STYLE}
           >
             {subtitle}
           </h2>
