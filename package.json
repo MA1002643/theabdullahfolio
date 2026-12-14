@@ -48,7 +48,7 @@
     "@vercel/speed-insights": "^2.1.1",
     "ai": "^7.1.2",
     "clsx": "^2.1.1",
-    "emoji-dictionary": "^1.0.12",
+    "emoji-dictionary": "^3.0.0",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.89.0",
     "marked": "^18.4.1",
