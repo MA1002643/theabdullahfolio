@@ -1,12 +1,12 @@
 {
   "suites": 25,
-  "cases": 464,
+  "cases": 465,
   "byDir": {
     "tests/a11y": 136,
     "tests/e2e": 237,
     "tests/i18n": 17,
     "tests/perf": 32,
-    "tests/security": 34,
+    "tests/security": 35,
     "tests/visual": 8
   }
 }

@@ -136,7 +136,7 @@ function githubHandler({ record, override } = {}) {
       : /languages\(first: 10/.test(query)
         ? 'languages'
         : 'stats';
-    record?.({ op, variables, authorization: request.headers.get('authorization') });
+    record?.({ op, variables, query, authorization: request.headers.get('authorization') });
     const custom = override?.(op, variables);
     if (custom) return custom;
     return HttpResponse.json(fakeGitHub[op](variables?.after));
@@ -249,6 +249,21 @@ describe('live path', () => {
     expect(ts.repos.map((r) => r.name)).toEqual(['side-project']);
     expect(ts.privateRepos).toEqual({ count: 1, percentage: '50.00' });
     expect(JSON.stringify(languages)).not.toContain('secret-app');
+  });
+
+  it('asks GitHub for non-fork repos only when totalling languages', async () => {
+    // Defects table, docs/testing.md: before 2026-12-13 the language crawl
+    // included forks, so a forked PHP project put PHP on the public card at
+    // 1.4% with zero PHP written. The exclusion lives in the GraphQL query
+    // itself (isFork: false) — the API never sees fork bytes, so there is no
+    // fork fixture to filter; this pins the query contract instead.
+    const { GET } = await loadRoute();
+    const queries = [];
+    server.use(githubHandler({ record: (c) => c.op === 'languages' && queries.push(c.query) }));
+    await GET(get());
+
+    expect(queries.length).toBeGreaterThan(0);
+    for (const query of queries) expect(query).toMatch(/isFork:\s*false/);
   });
 
   it('substitutes the snapshot languages (and says so) when that half alone comes back empty', async () => {

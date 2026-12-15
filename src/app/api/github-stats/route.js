@@ -274,13 +274,15 @@ const getCachedGithubStats = unstable_cache(
       stats,
     };
   },
-  // Key suffix bumped to v2 when each language gained `privateRepos` (count +
-  // combined share of private/fork/archived usage) and the crawl started
-  // including forks. Without the bump, a stale v1 entry — fork-less totals, no
-  // private aggregate — would keep serving for a TTL window after deploy.
-  // Mirrors the github-skills route's key-versioning discipline. The TAG stays
+  // Key suffix bumped to v3 when the language crawl stopped counting forks
+  // (isFork: false in getAllLanguages) — a stale v2 entry, fork-inflated,
+  // would keep serving wrong shares for a TTL window after deploy. v2 was the
+  // bump when each language gained `privateRepos` (count + combined share of
+  // private usage) and the crawl briefly included forks — a decision reversed
+  // in v3 because a fork's bytes are someone else's code. Mirrors the
+  // github-skills route's key-versioning discipline. The TAG stays
   // "github-stats" so webhook-driven revalidation keeps working unchanged.
-  ["github-stats-v2"],
+  ["github-stats-v3"],
   { revalidate: REVALIDATE_SECONDS, tags: ["github-stats"] }
 );
 
@@ -353,11 +355,14 @@ export async function GET(request) {
 }
 
 async function getAllLanguages(username) {
-  // ALL owned repos count toward the language totals: public + private,
-  // forks + archived (no isFork/isArchived filter — a public fork/archived
-  // repo lists like any other repo in the breakdown; a private one folds into
-  // the private aggregate below). OWNER-only affiliation keeps other people's
-  // (and orgs') repos out — same disclosure rationale as /api/github-skills.
+  // All owned, NON-FORK repos count toward the language totals: public +
+  // private, archived included (your own code stays yours when archived).
+  // `isFork: false` excludes forks — a fork's bytes are someone else's code,
+  // and counting them invents skills (a forked PHP project once put PHP on
+  // the public card at 1.4% with zero PHP written; fixed 2026-12-13). This
+  // matches the repo-count queries below and /api/experience-summary, which
+  // already filter forks. OWNER-only affiliation keeps other people's (and
+  // orgs') repos out — same disclosure rationale as /api/github-skills.
   // `isPrivate` routes each repo's bytes into the public per-repo breakdown
   // or the count-only private bucket.
   const query = `
@@ -366,7 +371,8 @@ async function getAllLanguages(username) {
         repositories(
           first: 100,
           after: $after,
-          ownerAffiliations: OWNER
+          ownerAffiliations: OWNER,
+          isFork: false
         ) {
           pageInfo {
             hasNextPage

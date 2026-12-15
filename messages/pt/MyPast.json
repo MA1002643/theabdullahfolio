@@ -1,5 +1,8 @@
 {
   "title": "MEU PASSADO",
   "subtitle": "onde tudo começou",
-  "holding": "Meu primeiro portfólio — criado durante a faculdade e escrito à mão em HTML, CSS e JavaScript — está sendo restaurado para este arquivo. Foi o campo de provas de tudo o que este site se tornou."
+  "holding": "Meu primeiro portfólio — criado durante a faculdade, escrito à mão em HTML, CSS e JavaScript — foi restaurado para este arquivo. Foi o campo de provas de tudo o que este site se tornou.",
+  "frameTitle": "O portfólio original, ao vivo — role dentro da tela para explorá-lo",
+  "frameHint": "Role dentro da tela para navegar pelo site antigo — ou abra-o em tela cheia logo abaixo.",
+  "enter": "Entrar no arquivo"
 }

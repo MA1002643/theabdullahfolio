@@ -56,10 +56,14 @@ export default function proxy(request) {
 
 export const config = {
   // Everything that is a PAGE. Excluded: route handlers (`/api`, the two
-  // homepage share cards under `/og`), Next's and Vercel's internals, and any
+  // homepage share cards under `/og`), `/past` (the static university-era
+  // archive, issue #224 — a hand-coded site in public/past/ that lives
+  // OUTSIDE the locale tree; the clean URL is served by an afterFiles rewrite
+  // in next.config.mjs, which the intl middleware would pre-empt by rewriting
+  // the request to `/en/past`), Next's and Vercel's internals, and any
   // path with a file extension — sitemap.xml, robots.txt, llms.txt, the
   // manifest, icons, the CV PDF and every file in /public.
-  // Segment-anchored, so `/api` and `/og` are excluded without also
-  // excluding a future `/ogham` or `/apiary`.
-  matcher: ['/((?!(?:api|og)(?:/|$)|_next|_vercel|.*\\..*).*)'],
+  // Segment-anchored, so `/api`, `/og` and `/past` are excluded without also
+  // excluding a future `/ogham`, `/apiary` or `/pastiche`.
+  matcher: ['/((?!(?:api|og|past)(?:/|$)|_next|_vercel|.*\\..*).*)'],
 };

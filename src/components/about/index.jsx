@@ -31,6 +31,7 @@ import { claimEscape } from "@/lib/escapeKey";
 import { useProjectProgress } from "@/hooks/useProjectProgress";
 import { ExperienceUpdateBanner } from "./ExperienceUpdateBanner";
 import { UpdateBanner } from "./UpdateBanner";
+import EmberThread from "./EmberThread";
 import { wordFill } from "@/lib/fireRamp";
 import { fluid, fluidText } from "@/lib/fluidScale";
 import { PROJECT_CATEGORY_COLORS } from "@/lib/categories";
@@ -609,6 +610,10 @@ const AboutDetails = () => {
   // document offset so the animation tracks paragraph visibility, not raw
   // page scroll.
   const paragraphRef = useRef(null);
+  // The ember thread's scroll target: the whole about <section>. Its seam
+  // draws down the section's start gutter as this element travels the
+  // viewport — see EmberThread for the full choreography.
+  const emberSectionRef = useRef(null);
   const { scrollY } = useScroll();
   const [revealRange, setRevealRange] = useState({ start: 0, end: 1000 });
 
@@ -1438,7 +1443,10 @@ const AboutDetails = () => {
     // at scale 1 the totals must match legacy (top: main's static pt-20 + 5rem
     // here = 160px; bottom: main's fluid(1.5) + 8.5rem here = 160px).
     <section
-      className="py-20 px-6 sm:px-10 md:px-16 w-full"
+      ref={emberSectionRef}
+      // `relative` anchors the ember thread's absolute column in the inline
+      // padding gutter below.
+      className="relative py-20 px-6 sm:px-10 md:px-16 w-full"
       style={{
         "--abt-t":
           "clamp(0, calc((var(--fluid-scale, 1) - var(--fluid-min, 0.6)) / (1 - var(--fluid-min, 0.6))), 1)",
@@ -1448,6 +1456,13 @@ const AboutDetails = () => {
         paddingBottom: fluid(8.5),
       }}
     >
+      {/* The ember thread — a scroll-forged molten seam down the section's
+          start gutter: the seam draws on with scroll, a molten head rides the
+          tip, coal nodes ignite as it passes, and sparks lift off only while
+          the reader is actually scrolling. Decorative (aria-hidden,
+          pointer-events-none), still under reduced motion, fully drawn in the
+          static motion fallback — see EmberThread.jsx. */}
+      <EmberThread targetRef={emberSectionRef} />
       <div
         className="grid grid-cols-12 gap-4 xs:gap-6 md:gap-8 w-full"
         style={{ gap: fluid(2) }}

@@ -1,5 +1,8 @@
 {
   "title": "MEINE VERGANGENHEIT",
   "subtitle": "wo alles begann",
-  "holding": "Mein erstes Portfolio – im Studium entstanden und von Hand in HTML, CSS und JavaScript geschrieben – wird für dieses Archiv wiederhergestellt. Es war das Übungsfeld für alles, was diese Seite später geworden ist."
+  "holding": "Mein erstes Portfolio – während des Studiums entstanden und von Hand in HTML, CSS und JavaScript geschrieben – wurde für dieses Archiv wiederhergestellt. Es war das Versuchsfeld für alles, was diese Website später geworden ist.",
+  "frameTitle": "Das ursprüngliche Portfolio, live – scrolle darin, um es zu erkunden",
+  "frameHint": "Scrolle im Bildschirm, um die alte Seite zu durchstöbern – oder öffne sie unten im Vollbild.",
+  "enter": "Archiv betreten"
 }

@@ -1,0 +1,146 @@
+<!doctype html>
+<!-- One of the archive's project pages (issue #224): a present-day
+     ma.codes project presented in the clothes of the old site's
+     Projects/Project<n>.html pages — the teal glowing laptop frame, the
+     magenta role line, the centred uppercase articles that fade in on
+     scroll. Styling and behaviour are shared (/past/css/project.css,
+     /past/js/project.js); the facts below come from src/app/data.js and
+     are kept in step by tests/fitness/pastSite.test.js. Same promises as
+     the archive itself: no framework, no CDN, no third-party request,
+     nothing hidden from no-JS or reduced-motion readers. -->
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dhun — the archive</title>
+    <meta
+      name="description"
+      content="dhun — Cross-platform music streaming platform, presented as the old portfolio would have shown it."
+    />
+    <link rel="canonical" href="https://ma.codes/past/projects/dhun" />
+    <link rel="icon" href="/past/images/logo.webp" />
+    <link rel="stylesheet" href="/past/css/project.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to the project</a>
+
+    <div id="progressBarContainer">
+      <div id="progressBar"></div>
+    </div>
+
+    <!-- The old project pages' whole navigation: one floating pill with
+         the logo, whose hover tooltip really did read "Return Button". -->
+    <header class="header">
+      <nav class="nav_menu" aria-label="Archive">
+        <a
+          class="logo-container"
+          href="/past#projects"
+          aria-label="Back to the archive"
+        >
+          <img
+            src="/past/images/logo.webp"
+            alt=""
+            width="50"
+            height="40"
+            decoding="async"
+          />
+          <span class="logo-message" aria-hidden="true">Return button</span>
+        </a>
+      </nav>
+    </header>
+
+    <main id="main" class="project">
+      <div class="max-width">
+        <header class="title" data-reveal>
+          <h1 translate="no">dhun</h1>
+          <p class="quote">
+            &ldquo;Cross-platform music streaming platform&rdquo;
+          </p>
+        </header>
+
+        <div class="row" data-reveal>
+          <div class="box">
+            <div class="original-box shadow">
+              <div class="screen">
+                <p class="screen-name" translate="no">
+                  dhun<span class="caret" aria-hidden="true"></span>
+                </p>
+                <p class="screen-desc">
+                  Cross-platform music streaming platform
+                </p>
+                <p class="screen-tag">System · est. 2023</p>
+              </div>
+            </div>
+            <div class="line"><div class="lineone"></div></div>
+          </div>
+        </div>
+
+        <p class="role" data-reveal>
+          <em>Role:</em> Solo developer — streaming infrastructure &amp; build.
+        </p>
+
+        <article data-reveal>
+          <h2>The brief</h2>
+          <p>
+            A cross-platform music streaming platform: web, desktop and mobile
+            from one codebase, where the real work is the system underneath the
+            player.
+          </p>
+        </article>
+
+        <article class="features-wrap" data-reveal>
+          <h2>Features</h2>
+          <h3>A playback engine</h3>
+          <p>HLS playback built as an engine, not an embedded widget.</p>
+          <h3>An ingest pipeline</h3>
+          <p>
+            FFmpeg-driven ingest turns raw audio into streamable catalogue
+            entries.
+          </p>
+          <h3>Catalogue and sync</h3>
+          <p>
+            Search infrastructure, realtime sync, R2/CDN storage, RBAC and
+            monorepo CI carry the platform.
+          </p>
+        </article>
+
+        <article data-reveal>
+          <h2>The present</h2>
+          <p>
+            The source is public at
+            <a href="https://github.com/MA1002643/dhun" target="_top"
+              >github.com/MA1002643/dhun</a
+            >.
+          </p>
+          <p class="cta">
+            <a
+              class="btn"
+              href="/projects/dhun"
+              target="_top"
+              aria-label="See dhun on the present site"
+              >See it on the present site</a
+            >
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-foot">
+      <p>
+        <a href="https://github.com/MA1002643" target="_top">GitHub</a> ·
+        <a
+          href="https://www.linkedin.com/in/muhammad-abdullah227/"
+          target="_top"
+          >LinkedIn</a
+        >
+        ·
+        <a href="https://twitter.com/Muhamma22721103" target="_top">Twitter</a>
+      </p>
+      <p class="foot-fine">
+        © Muhammad Abdullah · <a href="/past#projects">back to the archive</a>
+      </p>
+    </footer>
+
+    <script src="/past/js/project.js" defer></script>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import bg from '../../../../../public/background/contact-bg.png';
 import AuroraDustMount from '@/components/AuroraDustMount';
+import PastLaptop from '@/components/my-past/PastLaptop';
 import PageTitle from '@/components/PageTitle';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import IntlScope from '@/i18n/IntlScope';
@@ -61,11 +62,42 @@ export default async function MyPast({ params }) {
 
       <PageTitle title={t('title')} subtitle={t('subtitle')} replayOnView />
 
-      {/* The archive's holding copy — the fire-amber gradient the contact
-          intro uses, at a readable measure. Replaced by the restored
-          portfolio showcase when the archive opens. */}
-      <p className="text-fire-amber mx-auto mt-8 max-w-2xl px-4 text-center font-light leading-relaxed">
+      {/* The archive's copy — in the OLD portfolio's gold (#e9b171, the
+          colour its about-page paragraphs used), not this site's fire-amber:
+          the page wears the archive's exact three-colour theme (teal
+          #2d9687 · magenta #c22085 · gold #e9b171 — the trio its own
+          scrollbar gradient named). The archive itself is OPEN (issue
+          #224): a stand-alone hand-coded site in public/past/, served at
+          /past outside the locale tree. */}
+      <p className="mx-auto mt-8 max-w-2xl px-4 text-center font-light leading-relaxed text-[#e9b171]">
         {t('holding')}
+      </p>
+
+      {/* The archive itself, LIVE inside a MacBook frame: the screen is an
+          iframe of /past, so scrolling inside it scrolls the real page.
+          Works only with the /past frame-ancestors override in
+          next.config.mjs — see the notes on the component. */}
+      <PastLaptop locale={locale} />
+
+      {/* A plain anchor, deliberately not next-intl's Link: /past is the
+          static archive an afterFiles rewrite serves from public/past/
+          (next.config.mjs), so a locale prefix would 404 it and a
+          client-side transition has no app route to hand over to. */}
+      <p className="mt-8 text-center">
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages --
+            /past is NOT a page: it is the static archive in public/past/,
+            reached by rewrite, so next/link has nothing to prefetch and
+            next-intl's Link would locale-prefix it into a 404. */}
+        {/* The old contact page's #gooey-button scheme, verbatim: teal
+            #2d9687 border + label on transparent, both lifting to #36b59e
+            on hover (5.8:1 and 8.3:1 on black — AA). Teal was the old
+            site's dominant colour; this is where it lives on this page. */}
+        <a
+          href="/past"
+          className="inline-block rounded-full border border-[#2d9687] bg-black/60 px-8 py-3 font-light tracking-wide text-[#2d9687] transition-colors hover:border-[#36b59e] hover:bg-[#2d9687]/10 hover:text-[#36b59e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#36b59e] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+        >
+          {t('enter')}
+        </a>
       </p>
     </IntlScope>
   );

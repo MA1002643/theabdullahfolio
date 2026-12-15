@@ -33,7 +33,7 @@ const nextConfig = {
   // Any folder whose name ends in `.nosync` is excluded from iCloud sync,
   // so keep ALL local build output there. On Vercel there is no iCloud;
   // keep the default `.next` so production builds are untouched.
-  distDir: process.env.VERCEL ? ".next" : ".next.nosync",
+  distDir: process.env.VERCEL ? '.next' : '.next.nosync',
   // ── No `experimental` block any more, and the reason is worth keeping ─────
   // This held two settings that existed solely so /api/experience-summary
   // could parse the CV PDF at runtime. That route now derives employment from
@@ -145,6 +145,32 @@ const nextConfig = {
       ),
     ];
   },
+  async rewrites() {
+    return {
+      // ── /past — the static university-era archive (issue #224) ──────────
+      // The archive is a stand-alone hand-coded site in `public/past/`,
+      // deliberately OUTSIDE the Next build. Next serves public files only at
+      // their literal paths (`/past/index.html`); this rewrite gives the site
+      // its clean URL. It must be `afterFiles`, not `beforeFiles`: afterFiles
+      // runs after the filesystem check (so every real asset under /past/*
+      // still resolves normally) but BEFORE dynamic routes, which is what
+      // stops the `[locale]` segment from swallowing `/past` as a locale.
+      // The i18n proxy is also told to skip `past` (src/proxy.js) — without
+      // that exclusion the middleware rewrites the request to `/en/past`
+      // before this rule is ever consulted.
+      // The archive's project pages (public/past/projects/<slug>.html)
+      // get the same clean-URL treatment: the filesystem serves the
+      // literal .html path, this rewrite serves the extensionless one
+      // the archive's cards link. Same afterFiles reasoning as /past.
+      afterFiles: [
+        { source: '/past', destination: '/past/index.html' },
+        {
+          source: '/past/projects/:slug',
+          destination: '/past/projects/:slug.html',
+        },
+      ],
+    };
+  },
   async headers() {
     return [
       {
@@ -199,7 +225,8 @@ const nextConfig = {
           // browser's geolocation API, so `geolocation=()` costs nothing.
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
+            value:
+              'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
           },
           {
             key: 'Content-Security-Policy',
@@ -225,33 +252,68 @@ const nextConfig = {
             // unnoticed.
             //
             // Do not broaden this allow-list further without review.
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://va.vercel-scripts.com https://www.googletagmanager.com",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' https://fonts.gstatic.com data:",
-              "img-src 'self' data: blob: https:",
-              "connect-src 'self' https:",
-              "frame-src 'self'",
-              "object-src 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-              "frame-ancestors 'none'",
-              // Real WebKit (iOS Safari / Simulator) honours this even for
-              // http://localhost, upgrading every asset request to https and
-              // rendering the dev site unstyled — so ship it in production
-              // only. Chrome exempts localhost, which is why dev testing in
-              // Chrome never trips over it.
-              ...(process.env.NODE_ENV === 'production'
-                ? ['upgrade-insecure-requests']
-                : [])
-            ].join('; ')
-          }
-        ]
-      }
+            value: buildCsp("'none'"),
+          },
+        ],
+      },
+      // ── /past may be framed by this site, and ONLY this site ────────────
+      // /my-past previews the university-era archive live inside a laptop
+      // frame (issue #224), which is an <iframe src="/past">. The catch-all
+      // above sends `frame-ancestors 'none'` on every response, and the
+      // browser enforces that on the EMBEDDED document — so the preview
+      // renders an empty screen unless /past itself answers differently.
+      // Next applies these groups in order and the last matching value for a
+      // header key wins, so these two entries override ONLY the CSP (with
+      // `frame-ancestors 'self'`: same-origin embedding, still no third-party
+      // framing/clickjacking) and inherit every other hardening header from
+      // the catch-all. Both spellings are needed: `/past` is the clean URL
+      // the iframe uses (headers match the request path BEFORE the rewrite),
+      // and `/past/:path*` covers /past/index.html plus the archive's assets.
+      // Pinned by tests/unit/cspAnalytics.test.js and
+      // tests/security/headers.spec.js.
+      {
+        source: '/past',
+        headers: [
+          { key: 'Content-Security-Policy', value: buildCsp("'self'") },
+        ],
+      },
+      {
+        source: '/past/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: buildCsp("'self'") },
+        ],
+      },
     ];
-  }
+  },
 };
+
+// The one CSP, parameterised ONLY by who may frame the response: the site-wide
+// default is `'none'`, /past alone answers `'self'` so /my-past's laptop
+// preview can embed it. Every other directive is identical by construction —
+// keep it that way rather than letting the two copies drift.
+function buildCsp(frameAncestors) {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://va.vercel-scripts.com https://www.googletagmanager.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' https:",
+    "frame-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    `frame-ancestors ${frameAncestors}`,
+    // Real WebKit (iOS Safari / Simulator) honours this even for
+    // http://localhost, upgrading every asset request to https and
+    // rendering the dev site unstyled — so ship it in production
+    // only. Chrome exempts localhost, which is why dev testing in
+    // Chrome never trips over it.
+    ...(process.env.NODE_ENV === 'production'
+      ? ['upgrade-insecure-requests']
+      : []),
+  ].join('; ');
+}
 
 // next-intl (issue #82): points the library at the per-request config in
 // src/i18n/request.js, which loads the active locale's catalogue. Composed
