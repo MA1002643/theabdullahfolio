@@ -71,10 +71,16 @@ const getIcon = (icon, small = false) => {
 };
 
 // In-app routes travel through the Sigil Passage (client-side navigation with
-// the emblem transition). Anything external — or a real file like the CV PDF,
-// which has an extension — keeps a plain anchor and native behaviour.
+// the emblem transition). Anything external — a real file like the CV PDF
+// (which has an extension), or /past, the static university-era archive that
+// an afterFiles rewrite serves from public/past/ (issue #224) — keeps a plain
+// anchor and native behaviour: the i18n Link would locale-prefix /past into a
+// 404, and a client-side transition has no app route to hand over to.
 const isRouteLink = (link) =>
-  link.startsWith('/') && !/\.[a-z0-9]+$/i.test(link);
+  link.startsWith('/') &&
+  !/\.[a-z0-9]+$/i.test(link) &&
+  link !== '/past' &&
+  !link.startsWith('/past/');
 
 // One wrapper for both branches so the two layouts below don't each duplicate
 // the internal/external split.

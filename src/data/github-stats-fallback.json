@@ -3,38 +3,62 @@
         {
             "language": "JavaScript",
             "color": "#f1e05a",
-            "size": 480471,
-            "percentage": "57.21"
-        },
-        {
-            "language": "CSS",
-            "color": "#663399",
-            "size": 179934,
-            "percentage": "21.42"
-        },
-        {
-            "language": "HTML",
-            "color": "#e34c26",
-            "size": 117506,
-            "percentage": "13.99"
-        },
-        {
-            "language": "Vue",
-            "color": "#41b883",
-            "size": 58670,
-            "percentage": "6.99"
+            "size": 7753446,
+            "percentage": "53.58"
         },
         {
             "language": "TypeScript",
             "color": "#3178c6",
-            "size": 2785,
-            "percentage": "0.33"
+            "size": 5720904,
+            "percentage": "39.54"
         },
         {
-            "language": "Dockerfile",
-            "color": "#384d54",
-            "size": 500,
-            "percentage": "0.06"
+            "language": "CSS",
+            "color": "#663399",
+            "size": 598396,
+            "percentage": "4.14"
+        },
+        {
+            "language": "HTML",
+            "color": "#e34c26",
+            "size": 148240,
+            "percentage": "1.02"
+        },
+        {
+            "language": "Vue",
+            "color": "#41b883",
+            "size": 58668,
+            "percentage": "0.41"
+        },
+        {
+            "language": "PLpgSQL",
+            "color": "#336790",
+            "size": 44160,
+            "percentage": "0.31"
+        },
+        {
+            "language": "Kotlin",
+            "color": "#A97BFF",
+            "size": 37927,
+            "percentage": "0.26"
+        },
+        {
+            "language": "Swift",
+            "color": "#F05138",
+            "size": 33897,
+            "percentage": "0.23"
+        },
+        {
+            "language": "C#",
+            "color": "#7355dd",
+            "size": 30609,
+            "percentage": "0.21"
+        },
+        {
+            "language": "Shell",
+            "color": "#89e051",
+            "size": 30091,
+            "percentage": "0.21"
         }
     ],
     "stats": {

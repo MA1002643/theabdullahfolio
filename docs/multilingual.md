@@ -56,6 +56,17 @@ segment accepts only the real locales (`dynamicParams = false` in
 `src/app/[locale]/layout.js`), so the answer is a plain 404 from
 `src/app/not-found.js`. Before 2026-11-07 it was a 500.
 
+One path is excluded by name: `/past` (added 2026-12-12, issue #224). The
+university-era archive is a hand-coded static page served from
+`public/past/` by a rewrite, outside the locale tree entirely, and it is
+**English by decision**: it is the restored English-era artefact, so a
+translation would falsify the thing it preserves. The page is marked
+`lang="en" dir="ltr"`, publishes no language alternates, and links back to
+the translated site throughout. The exclusion covers the whole segment,
+including the era project pages added 2026-12-15 at `/past/projects/<slug>`
+(`public/past/projects/`): they are the same artefact's presentation and
+carry the same `lang="en" dir="ltr"` marking.
+
 Three of next-intl's defaults are switched off, each for a reason written down
 beside it in `src/i18n/routing.js`. Automatic detection is off for the reason
 above. Its own cookie is off because it would turn "I followed one link to

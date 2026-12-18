@@ -608,17 +608,20 @@ export default function Home() {
             Out of flow (`sr-only` is `position: absolute`), so it cannot
             affect the hero's layout or the ring measurement.
 
-            THE THREE LINKS ARE LOAD-BEARING, not decoration. `/cv`, `/notes`
-            and `/privacy` are the only routes not on the orbit ring —
-            `BtnList` is capped at eight by the sub-480px two-column layout
-            that slices it 0-3 / 4-7, so a ninth entry would break it — and the
-            homepage renders no footer, which is where every other page links
-            them. Without these anchors all three routes are reachable from
+            THE FOUR LINKS ARE LOAD-BEARING, not decoration. `/cv`, `/notes`,
+            `/my-past` and `/privacy` are the only routes not on the orbit
+            ring — `BtnList` is capped at eight by the sub-480px two-column
+            layout that slices it 0-3 / 4-7, so a ninth entry would break it —
+            and the homepage renders no footer, which is where every other
+            page links them. (`/my-past` joined when issue #224 pointed the
+            ring's My Past stone straight at /past, the static archive, which
+            left the app page that frames it with no raw-HTML link from `/`.)
+            Without these anchors all four routes are reachable from
             every page EXCEPT the one a crawler enters on: F1, reproduced by
             the fix for it. The e2e suite's "every route is reachable from / in
             raw HTML" case is what caught it, and is what keeps it caught.
 
-            `/privacy` (#141) is the third, and it arrived the same way: the
+            `/privacy` (#141) and then `/my-past` (#224) arrived the same way: the
             route shipped, the footer linked it, and that e2e case failed on
             the homepage the same afternoon. Which is the argument for the case
             existing — the footer link felt like enough, and on nine pages out
@@ -633,24 +636,24 @@ export default function Home() {
             comment contradicts two paragraphs up, and the one kind of error
             that costs the reader who can least afford it: someone navigating
             by audio is told the ring is the whole map, and has no way to
-            notice that the two routes named right after it are not on it. The
-            clause is now "apart from two", so the prose and the ring agree.
+            notice that the routes named right after it are not on it. The
+            clause is now "apart from four", so the prose and the ring agree.
             Anything that changes what `BtnList` holds changes this sentence
             too — nothing checks the claim, because no test can read it. */}
         {/* `home-intro-summary` is only a hook for the `:focus-within` block in
-            globals.css. The two links below are focusable, and `sr-only` clips
-            to a 1px box — so without it a sighted keyboard user's first two tab
+            globals.css. The links below are focusable, and `sr-only` clips
+            to a 1px box — so without it a sighted keyboard user's first tab
             stops on this page are invisible (WCAG 2.4.7). See that rule for why
             it is CSS rather than `not-sr-only` utilities. */}
-        {/* `prefetch={false}` on both: this paragraph is always mounted and
-            `sr-only` clips it to a 1px box rather than unmounting it, so Next's
-            default viewport prefetch counts both links as in view and warms
+        {/* `prefetch={false}` on all of them: this paragraph is always mounted
+            and `sr-only` clips it to a 1px box rather than unmounting it, so
+            Next's default viewport prefetch counts the links as in view and warms
             `/cv` and the `/notes` listing — the larger of the two RSC payloads
             — for EVERY homepage visitor, to serve links only a keyboard or AT
             user can reach. The hrefs stay server-rendered, so the crawlability
             this paragraph exists for is untouched, and hover/touch still warm
             the route on intent. Same call as the project sibling nav. */}
-        {/* One catalogue message (`Home.summary`, issue #82) with the three
+        {/* One catalogue message (`Home.summary`, issue #82) with the four
             links as rich-text tags, so a translation can put them wherever its
             grammar wants them. The English renders byte-identical to the
             paragraph that used to be written inline here. */}
@@ -664,6 +667,11 @@ export default function Home() {
             ),
             notes: (chunks) => (
               <Link href="/notes" prefetch={false}>
+                {chunks}
+              </Link>
+            ),
+            myPast: (chunks) => (
+              <Link href="/my-past" prefetch={false}>
                 {chunks}
               </Link>
             ),

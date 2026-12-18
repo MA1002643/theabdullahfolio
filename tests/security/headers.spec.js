@@ -45,12 +45,43 @@ test.describe('security headers, on every route', () => {
       // Powerful features this site never uses are switched off for every
       // frame, so an injected script cannot ask for them either.
       const permissions = h['permissions-policy'] ?? '';
-      for (const feature of ['camera', 'microphone', 'geolocation', 'payment', 'usb']) {
+      for (const feature of [
+        'camera',
+        'microphone',
+        'geolocation',
+        'payment',
+        'usb',
+      ]) {
         expect(permissions).toContain(`${feature}=()`);
       }
       // No framework fingerprint for a scanner to key an exploit list on.
       expect(h['x-powered-by']).toBeUndefined();
     });
+  }
+});
+
+// /past is the ONE path allowed to be framed — by this origin only (issue
+// #224: /my-past previews the archive inside a laptop-frame iframe, and the
+// browser enforces the embedded document's own frame-ancestors). Everything
+// else about its hardening must match the site: only the one directive moves.
+test('/past relaxes frame-ancestors to self and keeps every other header', async ({
+  request,
+}) => {
+  for (const path of ['/past', '/past/index.html']) {
+    const res = await request.get(path);
+    expect(res.status()).toBe(200);
+    const h = res.headers();
+
+    const csp = parseCsp(h['content-security-policy'] ?? '');
+    expect(csp['frame-ancestors']).toEqual(["'self'"]);
+    // The rest of the CSP and the baseline hardening are unchanged.
+    expect(csp['object-src']).toEqual(["'none'"]);
+    expect(csp['base-uri']).toEqual(["'self'"]);
+    expect(csp['form-action']).toEqual(["'self'"]);
+    expect(csp['default-src']).toEqual(["'self'"]);
+    expect(h['x-content-type-options']).toBe('nosniff');
+    expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(h['x-powered-by']).toBeUndefined();
   }
 });
 

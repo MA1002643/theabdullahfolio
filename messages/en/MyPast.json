@@ -1,5 +1,8 @@
 {
   "title": "MY PAST",
   "subtitle": "where it began",
-  "holding": "My first portfolio — built during university, hand-coded in HTML, CSS and JavaScript — is being restored for this archive. It was the proving ground for everything this site became."
+  "holding": "My first portfolio — built during university, hand-coded in HTML, CSS and JavaScript — has been restored for this archive. It was the proving ground for everything this site became.",
+  "frameTitle": "The original portfolio, live — scroll inside to explore it",
+  "frameHint": "Scroll inside the screen to browse the old site — or enter it full screen below.",
+  "enter": "Enter the archive"
 }

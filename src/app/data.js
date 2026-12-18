@@ -694,15 +694,19 @@ export const BtnList = [
     newTab: false,
   },
   {
-    // Resolves to src/app/(sub pages)/my-past — the archive page created
-    // (issue #88 rework) so the route can answer 200 and carry its own
-    // dedicated OG/share card (crawlers refuse to unfurl a 404, which is
-    // what this path deliberately was before). The restored university-era
-    // portfolio lands on that page later. Kept in the ring on owner
-    // direction (2026-09-06): the /uses button takes the Resume slot below
-    // instead, not this one.
+    // The restored university-era archive (issue #224): a stand-alone
+    // hand-coded HTML/CSS/JS one-pager in public/past/, served at /past by
+    // an afterFiles rewrite (next.config.mjs) outside the locale tree. The
+    // ring links straight to it — SAME tab, because the archive is part of
+    // the same story and carries its own "ma.codes →" links back to the
+    // present. NavButton renders /past as a plain anchor (native
+    // navigation, no Sigil Passage): the destination is not an app route,
+    // so a client-side transition has nothing to hand over to. The /my-past
+    // app page (issue #88) keeps its route, OG card and palette entry, and
+    // now links here too. Kept in the ring on owner direction (2026-09-06):
+    // the /uses button takes the Resume slot below instead, not this one.
     label: 'My Past',
-    link: '/my-past',
+    link: '/past',
     icon: 'past',
     newTab: false,
   },

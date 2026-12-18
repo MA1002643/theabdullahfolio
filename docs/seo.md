@@ -3434,3 +3434,135 @@ clipped children of tiles that `Rise` as a unit, and the note rises as
 the clipped element itself in one piece. With this, `--cs-gold` and
 `--cs-muted` leave the chapter and the figures' ember over fire-ink
 labels is the stack tiles' established pairing.
+
+## 23. The /past archive stays outside the app (issue #224)
+
+**Decision (owner issue, 2026-12-12).** The "my past" link on the homepage
+now opens a real page: the restored university-era portfolio, a stand-alone
+one-page site hand-coded in HTML, CSS and vanilla JavaScript, served at
+`/past` from `public/past/`. The point of the artefact is that it is NOT
+this app — no framework, no build step, no i18n machinery — so every
+discoverability choice below follows from keeping it outside the machinery
+that the rest of this document describes.
+
+- **The clean URL is a rewrite, not a route.** Next serves `public/` files
+  only at their literal paths, so `/past` is an `afterFiles` rewrite onto
+  `/past/index.html` in `next.config.mjs`, and the i18n proxy's matcher
+  excludes the `past` segment (segment-anchored, so `/pastiche` still
+  routes). `afterFiles` matters: the filesystem check runs first, so the
+  page's own css/js/font resolve as plain files, but the rewrite still wins
+  over the `[locale]` dynamic segment that would otherwise treat `past` as
+  a locale and 404.
+- **Canonical: `https://ma.codes/past`, self-declared in the page.** The
+  same document is reachable at `/past/index.html` (the literal file path);
+  the canonical consolidates the two.
+- **Indexable, but NOT in the sitemap.** The page carries no `noindex` — it
+  is a recruiter-facing portfolio and may rank for its own terms. It stays
+  out of `src/app/sitemap.js` deliberately: the sitemap is generated from
+  the route registry (§7), every entry there is asserted against
+  `generateStaticParams`, and a hand-appended static URL would be the first
+  entry the drift tests cannot see. `/my-past` — which IS in the registry,
+  the sitemap and the palette — links to it, so crawlers reach it one hop
+  from an indexed page. If Search Console ever shows the page mattering,
+  registering it properly is the upgrade path, not a sitemap special case.
+- **No hreflang, `lang="en"` by decision.** The archive is the preserved
+  English-era artefact (recorded in `docs/multilingual.md`); alternates
+  would advertise translations that must not exist.
+- **Its own gates, not the app's.** None of the app's enforcement (route
+  registry, axe runs, pseudo-locale, Lighthouse CI routes) sees a public
+  file, so the archive has a dedicated fitness suite
+  (`tests/fitness/pastSite.test.js`): structure, self-containment (no
+  third-party request), the no-JS / reduced-motion double gate, and the
+  rewrite + proxy wiring. The §10 runbook is unchanged — the archive has
+  no analytics, no consent surface and no endpoint of its own. (Since
+  2026-12-12 the hero's four stat counters retarget themselves from the
+  app's existing same-origin endpoints — `/api/github-stats`,
+  `/api/github-skills` and `/api/experience-summary` — with the era's
+  hard-coded figures kept in
+  `data-count` as the no-JS / failure fallback; the fitness suite asserts
+  the wiring and that the script fetches only same-origin `/api/` paths.
+  Since 2026-12-13 the skills accordions' two language groups ride the
+  same `/api/github-stats` read: each language's live share of code,
+  forks excluded, over a dated static snapshot in the markup as the
+  same style of fallback — no new endpoint, no new request.)
+- **Look-faithful restyle, same discoverability posture (owner call,
+  2026-12-13).** "Copy the old portfolio byte by byte" — `css/past.css`
+  was rewritten so every component wears the original stylesheets' own
+  values (black ground, the `background2.webp` hero backdrop, red
+  HEADLINE marquee, teal titles with the gold underline and `::after`
+  captions, sliding neon project cards, 3D magenta footer slabs, the
+  vertical gradient progress rail over a hidden scrollbar) while the
+  CONTENT stays the current record (live counters, live language
+  shares, the verified timelines). Nothing above changes: one document,
+  same canonical, still indexable and out of the sitemap, still no
+  third-party request — the restyle adds exactly one same-origin image
+  (the original 13 KB `background2.webp`, recovered from the old
+  repository) and keeps the fonts self-hosted (`"Ubuntu", sans-serif`
+  declared as the original declared it, Space Grotesk as the variable
+  fallback). The pass also surfaced and fixed a pre-existing defect —
+  the hero name could stay invisible if the visitor scrolled before
+  fonts resolved (the scrub tween captured a hidden start) — recorded
+  in `docs/testing.md`'s defects table and pinned by a `pastSite`
+  fitness case. (Hero edits, owner calls 2026-12-13, same day: the red
+  HEADLINE marquee is retired — its archive framing already lives in
+  the top strip and footer, and the sr-only duplicate left with it;
+  the four stat counters stack figure-above-label on a 4 → 2 → 1
+  column grid; and the lede carries a translucent black scrim so the
+  gold stays legible over the busiest part of the backdrop. A second
+  pass the same day: the stat count-up replays on every viewport entry
+  (instant and replay-free under reduced motion), and below 48rem the
+  whole hero backdrop sits under a `rgba(0,0,0,.62)` scrim — on narrow
+  screens the contained image lands mid-viewport, behind the CV and
+  social buttons, where it sank the magenta pills below readability;
+  desktop keeps the full-brightness original. A third pass gave each
+  hero element its own entrance (ink-wipe greeting, sliding lede,
+  spin-pop social squares, a neon flicker-on for the pills, back-out
+  stat boxes), replaying on every return to the hero, and moved the
+  backdrop onto a pseudo-element so it parallaxes on a composited
+  transform; all of it still stands down fully under reduced motion.
+  None of it touches the discoverability posture — same document, no
+  new request.)
+- **`/my-past` previews the archive live, which cost one CSP directive
+  (2026-12-13).** The `/my-past` page now shows the archive inside a drawn
+  laptop frame whose screen is an `<iframe src="/past">` — the visitor
+  scrolls the real page, Lenis and all, before deciding to enter it full
+  screen. The site-wide CSP sends `frame-ancestors 'none'`, which the
+  browser enforces on the *embedded* document, so the preview rendered an
+  empty screen until `/past` (and `/past/:path*`) got their own header
+  group in `next.config.mjs` answering `frame-ancestors 'self'` — built by
+  the same `buildCsp()` as the site-wide policy so no other directive can
+  drift, placed after the catch-all because Next's last matching value per
+  header key is the whole override mechanism. Same-origin framing only:
+  third-party clickjacking stays impossible, and every other route still
+  answers `'none'`. Pinned from both sides —
+  `tests/unit/cspAnalytics.test.js` on what the config declares,
+  `tests/security/headers.spec.js` on what the server sends, and
+  `tests/fitness/pastSite.test.js` on the iframe wiring itself. The iframe
+  is `loading="lazy"` (§19): the archive is a whole document and must not
+  compete with `/my-past`'s own first paint.
+- **The project cards open era detail pages (owner call, 2026-12-15).**
+  Each of the shelf's flip cards — one per current `projectsData` entry —
+  now opens `/past/projects/<slug>`: a static page in
+  `public/past/projects/<slug>.html` that presents the present-day project
+  exactly as the old site's `Projects/Project<n>.html` pages presented
+  theirs (the teal glowing laptop frame, the magenta role line, the
+  centred uppercase articles fading in on scroll), with shared
+  `css/project.css` / `js/project.js` and content drawn from
+  `src/app/data.js`. The discoverability posture is the archive's own,
+  extended: a second `afterFiles` rewrite serves the clean extensionless
+  URLs, each page self-declares its canonical, all stay indexable but out
+  of the sitemap (same §7 registry reasoning — the upgrade path is
+  registering them, not hand-appending), `lang="en"` by the same
+  multilingual decision, and the self-containment promise holds (no
+  framework, no CDN; the one image is the theabdullahfolio hero copied
+  into `public/past/images/projects/`, the rest draw their "screen" in
+  CSS). Because the existing `/past/:path*` header group already answers
+  `frame-ancestors 'self'`, the `/my-past` laptop browses INTO these pages
+  without leaving the frame — card links deliberately carry no
+  `target="_top"`, while every link that leaves `/past/*` (the
+  `/projects/<slug>` hand-off, GitHub, the live sites) does carry it, so
+  a visitor never dead-ends inside an iframe a target refuses to frame.
+  All of it is pinned by the era-pages describe in
+  `tests/fitness/pastSite.test.js` (existence per card and no orphans,
+  canonicals, one `h1`, the no-JS / reduced-motion double gate in
+  `project.css`, the in-frame/escape split per link, and the rewrite).
