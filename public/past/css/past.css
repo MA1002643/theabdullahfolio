@@ -1026,6 +1026,20 @@ a:hover {
   display: none;
 }
 
+/* Framed preview mode (/my-past's laptop iframe, which carries
+   tabindex="-1"): past.js adds html.framed there and takes every
+   focusable element out of the Tab order (WCAG 2.1.1, axe
+   frame-focusable-content) — but a user-scrollable region that nothing
+   can focus is then its own violation (axe scrollable-region-focusable),
+   and the era displays hold plain text, so no focusable child can stand
+   in. In the frame they stop scrolling instead: the opening entries read
+   in place, and the full timelines are one "Enter the archive" link
+   away. The galleries keep their prev/next buttons, which page by
+   programmatic scrollLeft — that still works on a hidden overflow. */
+html.framed .era-screen {
+  overflow-y: hidden;
+}
+
 /* On phones the full 25rem display towers over the viewport; a
    shorter screen keeps the machine's proportions. */
 @media (max-width: 40rem) {

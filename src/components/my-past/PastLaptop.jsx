@@ -60,11 +60,15 @@ export default async function PastLaptop({ locale }) {
           />
         </div>
       </div>
-      {/* Caption in the archive's own hover magenta (#e033a5, 4.8:1 on
-          black at full opacity), not this site's #fc83ff pink — the page
-          carries the OLD theme's exact trio (#2d9687 / #c22085+#e033a5 /
-          #e9b171), so the main site's palette stays out of it. */}
-      <figcaption className="mt-5 text-center text-sm font-light tracking-wide text-[#e033a5]">
+      {/* Caption in the archive's magenta family, not this site's #fc83ff
+          pink — the page carries the OLD theme's trio (#2d9687 /
+          #c22085+#e033a5 / #e9b171), so the main site's palette stays out
+          of it. Lightened one step from the archive's #e033a5 hover
+          magenta: axe resolves this text against the page's --background
+          (#1b1b1b, not pure black), where #e033a5 measures 4.25:1 — under
+          the 4.5:1 AA line for 14px text. #e84dab is the same hue at
+          ~5.0:1 there (axe-verified on the a11y layer, 2026-12-18). */}
+      <figcaption className="mt-5 text-center text-sm font-light tracking-wide text-[#e84dab]">
         {t('frameHint')}
       </figcaption>
     </figure>

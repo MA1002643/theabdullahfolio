@@ -11,6 +11,21 @@
 
   document.documentElement.classList.add('js');
 
+  // Framed preview mode — same contract as past.js: inside /my-past's
+  // tabindex="-1" laptop iframe nothing may stay focusable (WCAG 2.1.1,
+  // axe frame-focusable-content). A visitor can click from the framed
+  // index into a project page, so these pages honour it too.
+  if (window.self !== window.top) {
+    Array.prototype.forEach.call(
+      document.querySelectorAll(
+        'a[href], button, input, select, textarea, [tabindex]',
+      ),
+      function (el) {
+        el.setAttribute('tabindex', '-1');
+      },
+    );
+  }
+
   var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var targets = Array.prototype.slice.call(
     document.querySelectorAll('[data-reveal]'),

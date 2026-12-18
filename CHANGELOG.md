@@ -2155,6 +2155,20 @@ _Scope: the eleven-layer Testing v2 system (#92) and the fifteen defects it caug
 
 ### Fixed
 
+#### PR #237 round two: the frame's own tabindex rules, and the figcaption on `--background` · 2026-12-18
+
+| | |
+|:--|:--|
+| **Ref** | The #224 PR's remaining failing check ("Browser quality": six `/my-past` axe runs, en/ar/ja × two widths). The main-branch Nightly's standing mobile-safari red (the notice-covered pill) was fixed in the entry below and reaches `main` with this PR's merge — nothing further to change for it. |
+| **Axe (`frame-focusable-content`)** | The `tabIndex={-1}` that fixed the keyboard trap (entry below) violated WCAG 2.1.1 the other way around: nothing *inside* a `tabindex="-1"` frame may stay focusable — focus that lands in the frame another way could never leave it sequentially — and the archive is full of links, buttons and `tabindex="0"` scroll regions. When framed (`window.self !== window.top`), `past.js` and `project.js` now take every focusable element out of the Tab order; the pointer preview is unchanged, and the full-page `/past` keeps its natural focus order. |
+| **Axe (`scrollable-region-focusable`)** | Fixing the rule above exposed the next: the era laptop screens are user-scrollable regions holding plain text, so with nothing focusable left inside the frame, no keyboard user could ever reach their overflow — a genuine conflict only resolvable by removing one side. Framed mode (`html.framed`, set by the same guard) stands the era screens down from user scrolling (`overflow-y: hidden`); their opening entries read in place, the full timelines are one "Enter the archive" link away, and the galleries' prev/next buttons keep paging (programmatic `scrollLeft` works on a hidden overflow). |
+| **Axe (`color-contrast`)** | The laptop caption's `#e033a5` was vetted as "4.8:1 on black" — but axe resolves it against the page's `--background` (#1b1b1b), where it measures 4.25:1, under the 4.5:1 AA line for 14px text. Lightened one step inside the archive's magenta family to `#e84dab` (~5.0:1 there); the comment now names the surface the number was measured against. |
+| **Verified** | Full production build + the a11y layer's six `/my-past` cases re-run locally: all green (previously the exact six CI failures). |
+| **Test-plan check** | **new** `pastSite` fitness describe pins the framed-preview contract as one coupled piece — the iframe's `tabindex`, the embed guard in BOTH archive scripts, and the framed-mode CSS — since the axe layer only sees it in browser CI; two rows added to the defects table in `docs/testing.md`; `npm run notes:translate` run; `npm run test:count` regenerated the published counts. |
+| **i18n check** | No visitor-facing text added or changed — colours and focus order only; the archive stays English-by-decision. |
+| **Lazy-loading / LazyMotion / palette / privacy checks** | Nothing to change: no new element, no animation, no route or action, no data touched. |
+| **Files** | `public/past/js/past.js`, `public/past/js/project.js`, `public/past/css/past.css`, `src/components/my-past/PastLaptop.jsx`, `tests/fitness/pastSite.test.js`; **changed** `docs/testing.md`, `tests/vitest-cases.json` |
+
 #### PR #237 and nightly CI reds: the archive under the a11y gate, /my-past reachability, the notice-covered pill, the Ask-protocol mutation gap · 2026-12-18
 
 | | |

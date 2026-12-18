@@ -522,6 +522,48 @@ describe('the /my-past laptop preview stays wired', () => {
   });
 });
 
+describe('the framed preview keeps the frame rules (defect, 2026-12-18)', () => {
+  // /my-past's laptop iframe carries tabindex="-1" (its keyboard route is
+  // the "Enter the archive" link, and the keyboard layer reads a focusable
+  // frame's many inner stops as a trap). WCAG then requires that nothing
+  // INSIDE the frame is focusable either (axe frame-focusable-content), and
+  // a user-scrollable region nothing can focus is its own violation (axe
+  // scrollable-region-focusable; the era screens hold plain text, so no
+  // focusable child can stand in). The contract is three coupled pieces —
+  // the iframe's tabindex, the embed guard in BOTH archive scripts, and the
+  // framed-mode CSS standing the era screens down — and the axe layer only
+  // sees it in browser CI, so each piece is pinned here.
+  const FRAMED_GUARD = /window\.self\s*!==\s*window\.top/;
+  const NEUTRALIZE =
+    /a\[href\], button, input, select, textarea, \[tabindex\]/;
+
+  it('the laptop iframe stays out of the Tab order', () => {
+    const laptop = readFileSync(
+      join(ROOT, 'src', 'components', 'my-past', 'PastLaptop.jsx'),
+      'utf8',
+    );
+    expect(laptop).toMatch(/tabIndex=\{-1\}/);
+  });
+
+  it('past.js neutralizes every focusable and marks html.framed when framed', () => {
+    expect(js).toMatch(FRAMED_GUARD);
+    expect(js).toMatch(NEUTRALIZE);
+    expect(js).toContain("classList.add('framed')");
+  });
+
+  it('project.js honours the same guard (cards link into the era pages)', () => {
+    const projectJs = readFileSync(join(PAST, 'js', 'project.js'), 'utf8');
+    expect(projectJs).toMatch(FRAMED_GUARD);
+    expect(projectJs).toMatch(NEUTRALIZE);
+  });
+
+  it('framed mode stands the era screens down from user scrolling', () => {
+    expect(css).toMatch(
+      /html\.framed \.era-screen\s*\{\s*overflow-y:\s*hidden;\s*\}/,
+    );
+  });
+});
+
 describe('the era project pages (public/past/projects/, owner call, 2026-12-15)', () => {
   // Each card's detail page is a present-day project presented as the old
   // site's Projects/Project<n>.html pages presented theirs: the teal glowing

@@ -25,6 +25,32 @@
   // whose JavaScript never runs sees the whole page.
   document.documentElement.classList.add('js');
 
+  // ── Framed preview mode ──────────────────────────────────────────
+  // /my-past embeds this page in a laptop-frame <iframe tabindex="-1">:
+  // a pointer/scroll PREVIEW whose keyboard route is that page's own
+  // "Enter the archive" link (see src/components/my-past/PastLaptop.jsx).
+  // tabindex="-1" takes the frame out of the Tab order, but WCAG 2.1.1
+  // (axe: frame-focusable-content) also requires that nothing INSIDE such
+  // a frame is focusable — focus that lands in the frame another way
+  // could never leave it sequentially. So when framed, every focusable
+  // element steps out of the Tab order too; pointer clicks still work,
+  // and the full-page /past keeps its natural focus order.
+  if (window.self !== window.top) {
+    // html.framed also stands the era displays down from user scrolling
+    // (past.css): a scrollable region nothing can focus is its own axe
+    // violation (scrollable-region-focusable), and inside this frame
+    // nothing may be focusable.
+    document.documentElement.classList.add('framed');
+    Array.prototype.forEach.call(
+      document.querySelectorAll(
+        'a[href], button, input, select, textarea, [tabindex]',
+      ),
+      function (el) {
+        el.setAttribute('tabindex', '-1');
+      },
+    );
+  }
+
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // The Lenis instance while inertial scrolling is on duty (set and
