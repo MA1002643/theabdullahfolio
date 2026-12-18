@@ -1397,7 +1397,10 @@ html.js .timeline > li:not(.is-inked)::before {
   margin: 0;
   font-size: 1em;
   color: whitesmoke;
-  opacity: 0.2;
+  /* The art dims to 0.2 until the card lights up, but the NAME is text and
+     must read at rest: whitesmoke at 0.7 over the black face is ~#ababab,
+     5.7:1 — WCAG AA (axe flagged the old 0.2, ~1.5:1). */
+  opacity: 0.7;
   transition: 0.5s;
 }
 

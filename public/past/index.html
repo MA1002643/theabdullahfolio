@@ -196,7 +196,9 @@
       <!-- Slim top strip: the archive's frame around the restored site —
            brand stamp on the left, the road to the present on the right. -->
       <div class="site-top">
-        <a class="brand" href="#home" aria-label="My Past — back to top">
+        <!-- WCAG 2.5.3: the visible text (the year span) must appear, contiguous,
+             inside the accessible name — axe's label-content-name-mismatch. -->
+        <a class="brand" href="#home" aria-label="My Past ’19—’24 — back to top">
           <img
             src="/past/images/logo.webp"
             alt=""

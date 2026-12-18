@@ -35,10 +35,19 @@ export default async function PastLaptop({ locale }) {
             <span className="h-1.5 w-1.5 rounded-full bg-[#e033a5]/70 ring-1 ring-[#c22085]/40" />
           </div>
           <div className="aspect-[16/10] w-full overflow-hidden rounded-md border border-[#e033a5]/30 bg-black">
+            {/* tabIndex={-1}: the framed archive is a pointer/scroll PREVIEW.
+                A negative tabindex on an iframe removes the frame AND its
+                browsing context from sequential focus, so Tab never dives
+                into the archive's dozens of links here — which read as a
+                2.1.2 keyboard trap with no 2.4.7 indicator on the frame
+                (tests/a11y/keyboard.spec.js). The keyboard route into the
+                archive is the "Enter" link right under this figure, which
+                opens /past as a full page with its own focus order. */}
             <iframe
               src="/past"
               title={t('frameTitle')}
               loading="lazy"
+              tabIndex={-1}
               className="h-full w-full border-0"
             />
           </div>

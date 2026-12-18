@@ -25,6 +25,15 @@ const html = readFileSync(join(PAST, 'index.html'), 'utf8');
 const css = readFileSync(join(PAST, 'css', 'past.css'), 'utf8');
 const js = readFileSync(join(PAST, 'js', 'past.js'), 'utf8');
 
+// &amp; must decode LAST: a literal `&amp;lt;` is the text "&lt;", and
+// decoding the ampersand first would unescape it twice, into "<".
+const decode = (s) =>
+  s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
+
 describe('the archive page (public/past/index.html)', () => {
   it('has exactly one <h1>', () => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
@@ -302,12 +311,6 @@ describe('the certificate gallery mirrors the main site (owner call, 2026-12-14)
     file: m[4].split('/').pop(),
   }));
 
-  const decode = (s) =>
-    s
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"');
   const certs = [
     ...html.matchAll(
       // Prettier may break a long <span> across lines ('…"\n>'), so the
@@ -374,12 +377,6 @@ describe('the project shelf mirrors the main site (owner call, 2026-12-14)', () 
     };
   });
 
-  const decode = (s) =>
-    s
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"');
   const cards = [
     ...html.matchAll(
       /<li class="flip-card" data-category="([^"]+)">([\s\S]*?)<\/li>/g,
