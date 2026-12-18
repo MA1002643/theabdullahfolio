@@ -1,0 +1,480 @@
+/* ── The archive's project pages (issue #224) ─────────────────────────
+   The old site's Projects/Project<n>.css sheets, distilled: black ground,
+   the floating logo pill, the teal glowing laptop frame with its two
+   rounded chin lines, the magenta role line, and the centred uppercase
+   articles that fade in on scroll. The colour tokens are the archive's
+   (css/past.css), which are themselves the old portfolio's exact values —
+   teal #2d9687 and magenta #c22085 are the pages' own palette, as the
+   original Project1.css shipped them.
+
+   One deliberate modernisation: the original sheets repeated the laptop
+   frame at ~15 fixed-height breakpoints because .original-box used px
+   heights. aspect-ratio reproduces the same drawing at every width with
+   no media queries, so the ladder is gone while the look is identical. */
+
+:root {
+  --bg: #000;
+  --text: #fff;
+  --muted: #a6a6a4;
+  --accent: #e9b171; /* gold — links, the progress gradient */
+  --accent-deep: #f2c88f;
+  --teal: #2d9687; /* titles and the frame, as Project1.css shipped it */
+  --teal-hover: #36b59e;
+  --btn: #c22085; /* the role/feature magenta — border-only at this value */
+  --btn-hover: #e033a5;
+  --btn-ink: #e033a5; /* magenta as TEXT (4.9:1; #c22085 is 3.7:1) */
+  --btn-ink-hover: #ef64c3;
+  --display: 'Ubuntu', 'Space Grotesk', system-ui, sans-serif;
+  --body:
+    'Ubuntu', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
+}
+
+/* Same self-hosted variable face as the archive (latin subset, 22 KB). */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('/past/fonts/space-grotesk-latin.woff2') format('woff2');
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  /* The old pages hid the native scrollbar too: the gradient
+     #progressBar below is the scroll indicator. */
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  line-height: 1.1;
+  margin: 0 0 0.5em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--accent-deep);
+  text-decoration-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: -4rem;
+  z-index: 200;
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: #1c1206;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* ── The old #progressBar, same drawing as the archive's ─────────── */
+#progressBarContainer {
+  position: fixed;
+  inset-inline-end: 0;
+  top: 0;
+  width: 10px;
+  height: 100vh;
+  z-index: 150;
+  cursor: pointer;
+}
+
+#progressBar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to top, var(--accent), var(--btn), var(--teal));
+  transform: scale(1, 0);
+  transform-origin: top center;
+  opacity: 0;
+}
+
+/* ── The floating logo pill (the page's entire navigation) ───────── */
+.header {
+  position: fixed;
+  bottom: 1rem;
+  inset-inline: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.nav_menu {
+  pointer-events: auto;
+  display: flex;
+  justify-content: center;
+  background: hsla(219, 32%, 16%, 0.8);
+  border-radius: 4rem;
+  padding: 0.75rem 2.25rem;
+  backdrop-filter: blur(10px);
+}
+
+.logo-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-container img {
+  width: 50px;
+  height: 40px;
+  transition: scale 0.3s ease;
+}
+
+.logo-container:hover img,
+.logo-container:focus-visible img {
+  scale: 1.1;
+}
+
+.logo-message {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 5px 10px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid var(--teal);
+  color: var(--text);
+  font-size: 0.95rem;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s ease-in-out,
+    visibility 0.3s ease-in-out;
+}
+
+.logo-container:hover .logo-message,
+.logo-container:focus-visible .logo-message {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ── Page scaffold ───────────────────────────────────────────────── */
+.project {
+  padding-block: clamp(4rem, 12vh, 7rem) 8rem;
+}
+
+.max-width {
+  max-width: 1300px;
+  padding-inline: clamp(1.5rem, 6vw, 5rem);
+  margin-inline: auto;
+}
+
+.title {
+  text-align: center;
+  padding-block: clamp(2rem, 8vh, 5rem);
+}
+
+.title h1 {
+  color: var(--teal);
+  font-size: clamp(2rem, 5vw, 2.5rem);
+  font-weight: 900;
+}
+
+.title .quote {
+  color: var(--text);
+  font-size: clamp(1rem, 2.2vw, 1.25rem);
+  font-weight: 200;
+  margin: 1rem 0 0;
+}
+
+/* ── The teal glowing laptop frame ───────────────────────────────── */
+.row {
+  display: flex;
+  justify-content: center;
+  padding-block-end: clamp(3rem, 8vh, 5rem);
+}
+
+.box {
+  width: min(100%, 640px);
+  position: relative;
+}
+
+.original-box {
+  background: var(--bg);
+  padding: clamp(0.75rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--teal);
+  border-radius: 10px;
+  aspect-ratio: 16 / 10;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.original-box > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.shadow {
+  box-shadow: 0 0 30px var(--teal);
+}
+
+/* The two rounded chin lines under the screen — the old .line/.lineone. */
+.line {
+  position: relative;
+  margin-top: -1px;
+  background: var(--bg);
+  width: 110%;
+  inset-inline-start: -5%;
+  height: 25px;
+  border-end-start-radius: 40px;
+  border-end-end-radius: 40px;
+  border: 1px solid var(--teal);
+  box-shadow: 0 8px 21px 3px var(--teal);
+}
+
+.lineone {
+  position: absolute;
+  background: var(--bg);
+  width: 30%;
+  inset-inline-start: 35%;
+  height: 15px;
+  border-end-start-radius: 40px;
+  border-end-end-radius: 40px;
+  border-bottom: 1px solid var(--teal);
+}
+
+/* The text "screen" for projects with no era footage: the name typed in
+   teal with a blinking caret, the way the old site typed its roles. */
+.screen {
+  align-self: stretch;
+  justify-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+}
+
+.screen-name {
+  color: var(--teal);
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 4.5vw, 2.5rem);
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.caret {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.9em;
+  margin-inline-start: 0.12em;
+  vertical-align: -0.1em;
+  background: var(--teal);
+}
+
+.screen-desc {
+  color: var(--text);
+  font-weight: 200;
+  margin: 0 0 0.75rem;
+}
+
+.screen-tag {
+  color: var(--btn-ink);
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+/* ── The role line — inconsolata, magenta, as Project1.css had it ── */
+.role {
+  max-width: 700px;
+  width: 90%;
+  margin-inline: auto;
+  font-family:
+    'Inconsolata', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: clamp(1.05rem, 2.4vw, 1.5rem);
+  line-height: 1.9;
+  text-align: center;
+  color: var(--btn-ink);
+}
+
+.role em {
+  font-style: normal;
+  color: var(--text);
+}
+
+/* ── The centred uppercase articles ──────────────────────────────── */
+article {
+  margin: clamp(4rem, 12vh, 8rem) auto;
+  width: 770px;
+  max-width: 100%;
+  text-align: center;
+}
+
+article h2 {
+  font-size: clamp(1.4rem, 4vw, 2.1875rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 0.2em;
+}
+
+article p {
+  font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+  color: var(--text);
+  font-weight: 200;
+}
+
+article a {
+  overflow-wrap: anywhere;
+}
+
+.features-wrap h3 {
+  color: var(--btn-ink);
+  margin-top: 1.5rem;
+  font-size: 1.25rem;
+}
+
+.cta {
+  margin-top: 2rem;
+}
+
+/* The archive's magenta pill button, exactly as the old site drew it.
+   Hover lift rides the independent translate/scale properties so it
+   composes with anything else touching transform. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 12px 24px;
+  border-radius: 4rem;
+  font-family: var(--display);
+  font-size: clamp(0.875rem, 1.4vw, 1.125rem);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  background: transparent;
+  border: 2px solid var(--btn);
+  color: var(--btn-ink);
+  transition:
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease,
+    translate 0.3s ease,
+    scale 0.3s ease;
+}
+
+.btn:hover {
+  translate: 0 -5px;
+  box-shadow: 0 4px 8px rgba(194, 32, 133, 0.5);
+  border-color: var(--btn-hover);
+  color: var(--btn-ink-hover);
+}
+
+.btn:active {
+  translate: 0 0;
+  scale: 0.97;
+}
+
+/* ── Footer ──────────────────────────────────────────────────────── */
+.site-foot {
+  padding: 2rem 1rem 6.5rem; /* clear of the floating pill */
+  text-align: center;
+  color: var(--muted);
+  border-top: 1px solid #2b2b2b;
+}
+
+.site-foot p {
+  margin: 0 0 0.5rem;
+}
+
+.foot-fine {
+  font-size: 0.85rem;
+}
+
+/* ── Motion: all of it opt-in ────────────────────────────────────────
+   The reveals hide content ONLY for visitors who both run the script
+   (html.js) and have not asked for reduced motion — the same double
+   gate as the archive. A no-JS or reduced-motion reader gets the whole
+   page, visible, immediately. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js [data-reveal] {
+    opacity: 0;
+    translate: 0 -30px;
+    transition:
+      opacity 1.2s ease-in-out,
+      translate 1.2s ease-in-out;
+  }
+
+  html.js [data-reveal].active {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  html.js .caret {
+    animation: caret-blink 1.1s steps(1) infinite;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}

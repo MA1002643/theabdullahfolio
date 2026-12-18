@@ -90,7 +90,7 @@ describe('proxy matcher', () => {
   const [pattern] = config.matcher;
   const matches = (path) => new RegExp(`^${pattern}$`).test(path);
 
-  it.each(['/', '/about', '/ar/projects/culina', '/ogham', '/apiary'])('runs on page path %s', (path) => {
+  it.each(['/', '/about', '/ar/projects/culina', '/ogham', '/apiary', '/pastiche'])('runs on page path %s', (path) => {
     expect(matches(path)).toBe(true);
   });
 
@@ -101,6 +101,13 @@ describe('proxy matcher', () => {
     '/sitemap.xml',
     '/Muhammad_Abdullah_CV.pdf',
     '/_vercel/insights',
+    // The static university-era archive (issue #224): the proxy must never
+    // locale-rewrite it, or the afterFiles rewrite in next.config.mjs that
+    // serves public/past/index.html at the clean URL is pre-empted.
+    '/past',
+    '/past/css/past.css',
+    // …and its era project pages, served by their own afterFiles rewrite.
+    '/past/projects/culina',
   ])('skips %s', (path) => {
     expect(matches(path)).toBe(false);
   });

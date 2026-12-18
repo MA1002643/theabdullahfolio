@@ -127,6 +127,69 @@ describe('CSP ↔ analytics contract', () => {
   });
 });
 
+describe('the /past frame-ancestors override (issue #224)', () => {
+  // /my-past previews the archive live inside a laptop frame — an
+  // <iframe src="/past">. The site-wide `frame-ancestors 'none'` is enforced
+  // by the browser on the EMBEDDED document, so without this override the
+  // laptop screen renders empty. The override must change frame-ancestors to
+  // `'self'` (same-origin only — third-party framing stays impossible) and
+  // NOTHING else: the two policies are built by one function in
+  // next.config.mjs precisely so they cannot drift, and this pins that.
+  const loadGroup = async (source) => {
+    const { default: config } = await import('../../next.config.mjs');
+    const headerGroups = await config.headers();
+    return headerGroups.find((entry) => entry.source === source);
+  };
+
+  // Both spellings: `/past` is the clean URL the iframe embeds (headers match
+  // the request path BEFORE the afterFiles rewrite), `/past/:path*` covers
+  // /past/index.html and the archive's assets.
+  for (const source of ['/past', '/past/:path*']) {
+    it(`${source} relaxes frame-ancestors to 'self' and changes nothing else`, async () => {
+      const group = await loadGroup(source);
+      expect(
+        group,
+        `no header group for ${source} — the /my-past laptop preview renders ` +
+          `an empty screen without it.`,
+      ).toBeTruthy();
+
+      const header = group.headers.find(
+        (entry) => entry.key === 'Content-Security-Policy',
+      );
+      expect(header).toBeTruthy();
+
+      // The /past groups must come AFTER the site-wide '/(.*)' group: Next
+      // sends the LAST matching value for a header key, so order is the
+      // whole mechanism.
+      const { default: config } = await import('../../next.config.mjs');
+      const headerGroups = await config.headers();
+      const siteWideIndex = headerGroups.findIndex(
+        (entry) => entry.source === '/(.*)',
+      );
+      const pastIndex = headerGroups.findIndex(
+        (entry) => entry.source === source,
+      );
+      expect(pastIndex).toBeGreaterThan(siteWideIndex);
+
+      // Identical to the site-wide CSP except the one directive.
+      const siteWide = headerGroups[siteWideIndex].headers.find(
+        (entry) => entry.key === 'Content-Security-Policy',
+      );
+      expect(header.value).toBe(
+        siteWide.value.replace(
+          "frame-ancestors 'none'",
+          "frame-ancestors 'self'",
+        ),
+      );
+      expect(header.value).toContain("frame-ancestors 'self'");
+
+      // ONLY the CSP is overridden; nosniff, Referrer-Policy and
+      // Permissions-Policy still arrive from the catch-all group.
+      expect(group.headers).toHaveLength(1);
+    });
+  }
+});
+
 describe('CV PDF crawl directives', () => {
   it('declares /cv as the PDF canonical (owner call 2026-09-26)', async () => {
     const { default: config } = await import('../../next.config.mjs');

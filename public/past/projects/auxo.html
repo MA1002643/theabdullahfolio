@@ -1,0 +1,147 @@
+<!doctype html>
+<!-- One of the archive's project pages (issue #224): a present-day
+     ma.codes project presented in the clothes of the old site's
+     Projects/Project<n>.html pages — the teal glowing laptop frame, the
+     magenta role line, the centred uppercase articles that fade in on
+     scroll. Styling and behaviour are shared (/past/css/project.css,
+     /past/js/project.js); the facts below come from src/app/data.js and
+     are kept in step by tests/fitness/pastSite.test.js. Same promises as
+     the archive itself: no framework, no CDN, no third-party request,
+     nothing hidden from no-JS or reduced-motion readers. -->
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>auxo — the archive</title>
+    <meta
+      name="description"
+      content="auxo — AI-powered fitness coaching platform, presented as the old portfolio would have shown it."
+    />
+    <link rel="canonical" href="https://ma.codes/past/projects/auxo" />
+    <link rel="icon" href="/past/images/logo.webp" />
+    <link rel="stylesheet" href="/past/css/project.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to the project</a>
+
+    <div id="progressBarContainer">
+      <div id="progressBar"></div>
+    </div>
+
+    <!-- The old project pages' whole navigation: one floating pill with
+         the logo, whose hover tooltip really did read "Return Button". -->
+    <header class="header">
+      <nav class="nav_menu" aria-label="Archive">
+        <a
+          class="logo-container"
+          href="/past#projects"
+          aria-label="Back to the archive"
+        >
+          <img
+            src="/past/images/logo.webp"
+            alt=""
+            width="50"
+            height="40"
+            decoding="async"
+          />
+          <span class="logo-message" aria-hidden="true">Return button</span>
+        </a>
+      </nav>
+    </header>
+
+    <main id="main" class="project">
+      <div class="max-width">
+        <header class="title" data-reveal>
+          <h1 translate="no">auxo</h1>
+          <p class="quote">
+            &ldquo;AI-powered fitness coaching platform&rdquo;
+          </p>
+        </header>
+
+        <div class="row" data-reveal>
+          <div class="box">
+            <div class="original-box shadow">
+              <div class="screen">
+                <p class="screen-name" translate="no">
+                  auxo<span class="caret" aria-hidden="true"></span>
+                </p>
+                <p class="screen-desc">AI-powered fitness coaching platform</p>
+                <p class="screen-tag">Mobile · est. 2026 · private build</p>
+              </div>
+            </div>
+            <div class="line"><div class="lineone"></div></div>
+          </div>
+        </div>
+
+        <p class="role" data-reveal>
+          <em>Role:</em> Solo developer — mobile product &amp; AI coaching
+          layer.
+        </p>
+
+        <article data-reveal>
+          <h2>The brief</h2>
+          <p>
+            A cross-platform mobile fitness and nutrition app with a large AI
+            coaching layer — the product form is mobile, the intelligence is the
+            differentiator.
+          </p>
+        </article>
+
+        <article class="features-wrap" data-reveal>
+          <h2>Features</h2>
+          <h3>On the wrist</h3>
+          <p>
+            Watch apps with HealthKit and Health Connect integration, so the
+            data comes from where it is made.
+          </p>
+          <h3>An AI coach</h3>
+          <p>
+            A substantial AI coaching layer sits over the fitness and nutrition
+            core.
+          </p>
+          <h3>Already in hands</h3>
+          <p>
+            Distributed through TestFlight and Play beta, with StoreKit and Play
+            Billing wired in.
+          </p>
+        </article>
+
+        <article data-reveal>
+          <h2>The present</h2>
+          <p>
+            Under development — the repository is private until there is
+            something public to show. No link yet, on purpose: a dead link is
+            worse than a short wait.
+          </p>
+          <p class="cta">
+            <a
+              class="btn"
+              href="/projects/auxo"
+              target="_top"
+              aria-label="See auxo on the present site"
+              >See it on the present site</a
+            >
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-foot">
+      <p>
+        <a href="https://github.com/MA1002643" target="_top">GitHub</a> ·
+        <a
+          href="https://www.linkedin.com/in/muhammad-abdullah227/"
+          target="_top"
+          >LinkedIn</a
+        >
+        ·
+        <a href="https://twitter.com/Muhamma22721103" target="_top">Twitter</a>
+      </p>
+      <p class="foot-fine">
+        © Muhammad Abdullah · <a href="/past#projects">back to the archive</a>
+      </p>
+    </footer>
+
+    <script src="/past/js/project.js" defer></script>
+  </body>
+</html>

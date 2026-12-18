@@ -1,5 +1,8 @@
 {
   "title": "MASA LALU SAYA",
   "subtitle": "awal mula perjalanan",
-  "holding": "Portofolio pertama saya, yang dibuat semasa kuliah dan ditulis manual dengan HTML, CSS, dan JavaScript, sedang dipulihkan untuk arsip ini. Dari sanalah semua yang kini menjadi situs ini bermula."
+  "holding": "Portofolio pertama saya — dibuat semasa kuliah, ditulis manual dengan HTML, CSS, dan JavaScript — telah dipulihkan untuk arsip ini. Dari sinilah semua yang kini menjadi situs ini bermula.",
+  "frameTitle": "Portofolio asli, versi langsung — gulir di dalamnya untuk menjelajah",
+  "frameHint": "Gulir di dalam layar untuk menelusuri situs lama — atau buka dalam layar penuh di bawah.",
+  "enter": "Masuk ke arsip"
 }

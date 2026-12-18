@@ -83,6 +83,19 @@ test.describe('case study: the index sheet on a phone', { tag: '@cross-browser' 
     await page.goto(PAGE);
     await settle(page);
 
+    // The privacy notice is fixed to the bottom edge at z-60, one layer above
+    // the pill (z-55), and on WebKit its taller text metrics cover the pill's
+    // whole hit target — Playwright then retries the click for the full test
+    // timeout ("subtree intercepts pointer events"; nightly webkit and
+    // mobile-safari, 2026-12-15). Dismiss it the way a visitor does — Escape
+    // is a decline-in-place, privacy-notice-escape.spec.js's contract — so
+    // this test goes back to being about the sheet, not the notice.
+    const notice = page.locator('section[aria-label="Privacy notice"]');
+    if (await notice.count()) {
+      await page.keyboard.press('Escape');
+      await expect(notice).toBeHidden();
+    }
+
     const pill = page.locator('.cs-index__pill');
     await expect(pill).toBeVisible();
     await expect(pill).toHaveAttribute('aria-expanded', 'false');

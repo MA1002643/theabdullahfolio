@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="130" viewBox="0 0 240 130">
+  <!-- The archive's own voices: gold #e9b171 frame + label, magenta
+       #c22085 gear. Decorative (the card's badge carries the words as
+       real text); dimmed at rest like every face-front image, lit on
+       hover over the neon bloom. -->
+  <rect x="4" y="4" width="232" height="122" rx="10" fill="none" stroke="#e9b171" stroke-width="2" stroke-dasharray="8 6" />
+  <g transform="translate(120 50)" fill="none" stroke="#c22085">
+    <circle r="22" stroke-width="10" stroke-dasharray="5.75 5.75" />
+    <circle r="16" stroke-width="7" />
+    <circle r="5" stroke-width="3" />
+  </g>
+  <text x="120" y="104" text-anchor="middle" font-family="Ubuntu, sans-serif" font-size="13" letter-spacing="3" fill="#e9b171">UNDER DEVELOPMENT</text>
+</svg>

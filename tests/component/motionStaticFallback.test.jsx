@@ -1,5 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { cssValue } from '../support/css.js';
@@ -57,6 +57,7 @@ const { default: PreferenceCentre } = await import('@/components/privacy/Prefere
 const { default: MessageCard } = await import('@/components/guestbook/MessageCard');
 const { default: EraRail } = await import('@/components/journey/EraRail');
 const { RevealWord } = await import('@/components/about');
+const { default: EmberThread } = await import('@/components/about/EmberThread');
 const { default: Chapter } = await import('@/components/case-study/chapters/Chapter');
 const { default: FactsPlate } = await import('@/components/case-study/FactsPlate');
 const { Rise } = await import('@/components/case-study/reveal');
@@ -359,6 +360,33 @@ describe('motion static fallback', () => {
     for (const word of ['Architect', 'of', 'Enchantment']) {
       expect(screen.getByText(word).style.opacity).toBe('1');
     }
+  });
+
+  it('shows the /about ember thread fully forged when the features never arrive', () => {
+    // The seam's draw-on and the head's travel are scroll-linked MotionValues:
+    // frozen at their first sample here (≈ 0, i.e. an invisible seam). The
+    // component swaps them for the finished still ornament via useStaticMotion
+    // — complete seam, lit coals, no head, no sparks.
+    function Harness() {
+      const ref = useRef(null);
+      return (
+        <section ref={ref}>
+          <EmberThread targetRef={ref} />
+        </section>
+      );
+    }
+    const { container } = render(
+      <MotionFeatures>
+        <Harness />
+      </MotionFeatures>,
+    );
+    giveUp();
+    const seam = container.querySelector('line[stroke="url(#abt-ember-thread)"]');
+    expect(seam.getAttribute('stroke-dasharray')).toBe('1 1');
+    const column = container.querySelector('[aria-hidden="true"]');
+    const headSpan = column.lastElementChild;
+    expect(headSpan.style.opacity).toBe('0');
+    expect(headSpan.style.top).toBe('100%');
   });
 
   it('turns the /journey dial with the elected era, so tabbable years stay on its arc', () => {
